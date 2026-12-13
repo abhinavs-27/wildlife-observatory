@@ -28,7 +28,52 @@ sudo mkdir -p /srv/observatory && sudo chown $USER /srv/observatory
 git clone https://github.com/abhinavs-27/wildlife-observatory ~/wildlife-observatory
 ```
 
-4. Turn on unattended security updates (`sudo apt-get install unattended-upgrades`).
+4. Turn on unattended security updates. Installing the package isn't enough on its own; the
+   periodic switch must be on:
+
+```bash
+sudo apt-get install -y unattended-upgrades
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' \
+  | sudo tee /etc/apt/apt.conf.d/20auto-upgrades
+sudo unattended-upgrade --dry-run -d | grep -E "Allowed origins|upgraded"   # no errors
+```
+
+5. **Enable the memory cgroup**, or every `mem_limit` in `docker-compose.yml` is silently
+   ignored. `docker compose up` warns *"Your kernel does not support memory limit capabilities"*,
+   containers get no limit, and a worker OOM can take down the edge and dashboard with it.
+
+   The Pi firmware/bootloader **injects `cgroup_disable=memory`** into the kernel command line at
+   boot. It isn't in `/boot/firmware/cmdline.txt`, so there's nothing to delete. Instead, append
+   `cgroup_enable=memory` to that file; the later parameter wins. The file must stay a single line.
+
+```bash
+F=/boot/firmware/cmdline.txt
+sudo cp -p $F $F.bak-$(date +%Y%m%d)                      # backup
+grep -q cgroup_enable=memory $F || sudo sed -i '1 s/$/ cgroup_memory=1 cgroup_enable=memory/' $F
+awk 'END{print NR, "line(s)"}' $F                         # must be 1
+cat $F                                                    # original params intact, root=PARTUUID unchanged
+sudo reboot
+```
+
+   After the reboot, verify the effective configuration:
+
+```bash
+tr ' ' '\n' < /proc/cmdline | grep cgroup       # cgroup_disable=memory (injected) THEN cgroup_enable=memory
+cat /sys/fs/cgroup/cgroup.controllers           # must list "memory"
+docker info --format '{{.MemoryLimit}}'         # true
+```
+
+   Containers created *before* the fix keep "no limit" even after a reboot, so recreate them,
+   then check that the limits reached the kernel and are enforced:
+
+```bash
+docker compose --profile pi up -d --no-build --force-recreate      # data and volumes are kept
+for c in edge web worker ftp; do docker inspect -f "$c {{.HostConfig.Memory}}" wildlife-observatory-$c-1; done
+docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'        # "x / 512MiB" etc., not "/ 3.7GiB"
+# Enforcement probe: must be OOM-killed (exit 137), not print "ALLOCATED"
+docker run --rm -m 64m --memory-swap 64m observatory-edge:latest \
+  python -c "b=bytearray(200*1024*1024); print('ALLOCATED')"; echo "exit $?"
+```
 
 ## 2. Build images on the Mac (never on the Pi)
 
