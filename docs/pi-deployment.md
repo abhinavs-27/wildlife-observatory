@@ -107,9 +107,20 @@ phone with the Tailscale app.
 
 ## 4. Point the camera at the FTP receiver (to verify on real hardware)
 
-In the Reolink app: **Settings → FTP**.
-- Server: the Pi's LAN IP. Port: `2121`. User: `camera`. Password: from `secrets/ftp_password.txt`.
-- Passive mode **on**. Upload: photos and/or videos on motion.
+Check **Device Settings → Device Info** for model, hardware and firmware. The
+[Reolink support matrix](https://support.reolink.com/articles/900000625446-Which-Reolink-Devices-Support-FTP-Uploading/)
+lists Argus Solar / B340S. Confirm the LAN address on the Pi with `ip -4 -br addr show scope global`.
+Use the address on the camera's LAN, excluding Docker and Tailscale interfaces.
+
+In the [Reolink app](https://support.reolink.com/articles/360020081034-How-to-Set-up-FTP-for-Reolink-Products/),
+open **gear → More Features → FTP → FTP Upload → Set Up Now**.
+- Enter the Pi LAN address, port `2121`, user `camera`, and the existing password from
+  `secrets/ftp_password.txt` privately. Leave the remote directory empty. Use Passive when offered.
+- Start with pictures, save, and use Test if available. Under Alarm Schedule enable all hours
+  every day and include the relevant motion types. Battery models do not need a Timer schedule.
+- Trigger a real motion event. Compare its local time to the FTP and edge logs and confirm a
+  matching media record before adding video. A connection test alone cannot prove ingestion.
+  Person-only events should be hidden from the default gallery.
 
 Uploads land in `data/inbox/.incoming/`. They're moved to `inbox/ready/` only when complete, and
 then ingested. If the camera hangs on upload, set `FTP_MASQUERADE_ADDRESS` to the Pi's LAN IP.

@@ -17,8 +17,8 @@ from observatory_edge.search import UNKNOWN, answer
 
 
 @pytest.fixture
-def ftp(tmp_path):
-    inbox = tmp_path / "inbox"
+def ftp(settings):
+    inbox = settings.inbox_dir.parent
     server = build_server(inbox, "camera", "secret", host="127.0.0.1", port=0,
                           passive_ports=None)
     port = server.address[1]
@@ -218,3 +218,64 @@ def test_count_of(populated, settings):
 
 def test_empty_db(conn, settings):
     assert answer(conn, settings, "What animals have visited?").text.startswith("No wildlife")
+
+
+@pytest.mark.parametrize("name", ["backup.sqlite", "../escape.sqlite"])
+def test_bad_pull_preserves_existing_backup(conn, settings, tmp_path, monkeypatch, name):
+    import httpx
+    from observatory_edge.backup import pull_backup
+
+    good = create_backup(conn, settings).read_bytes()
+    dest = tmp_path / "mac"
+    dest.mkdir()
+    existing = dest / "backup.sqlite"
+    existing.write_bytes(good)
+    with httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(
+        200, headers={"x-backup-name": name}, content=b"broken"))) as client:
+        monkeypatch.setattr(httpx, "stream", client.stream)
+        with pytest.raises(RuntimeError):
+            pull_backup("http://edge", "test", dest)
+    assert existing.read_bytes() == good
+    assert not (tmp_path / "escape.sqlite").exists()
+    assert list(dest.iterdir()) == [existing]
+
+
+def test_pull_verified_backup(conn, settings, tmp_path, monkeypatch):
+    import httpx
+    from observatory_edge.backup import pull_backup
+
+    good = create_backup(conn, settings)
+    dest = tmp_path / "mac"
+
+    def serve(request):
+        assert request.headers["authorization"] == "Bearer test"
+        return httpx.Response(200, headers={"x-backup-name": good.name}, content=good.read_bytes())
+
+    with httpx.Client(transport=httpx.MockTransport(serve)) as client:
+        monkeypatch.setattr(httpx, "stream", client.stream)
+        result = pull_backup("http://edge", "test", dest)
+    assert result == dest / good.name
+    assert verify_backup(result)
+    assert result.read_bytes() == good.read_bytes()
+
+
+def test_ftp_to_sqlite_and_detection_queue(ftp, conn, settings, tmp_path):
+    from observatory_edge.background import BackgroundLoops
+
+    inbox, port, _ = ftp
+    jpg = make_jpeg(tmp_path / "fixture.jpg").read_bytes()
+    with ftplib.FTP() as client:
+        client.connect("127.0.0.1", port, timeout=5)
+        client.login("camera", "secret")
+        client.storbinary("STOR ftp_test.txt", io.BytesIO(b"test"))
+        client.storbinary("STOR fixture.jpg.tmp", io.BytesIO(jpg))
+        client.rename("fixture.jpg.tmp", "fixture.jpg")
+    assert _wait_for(inbox / "ready" / "fixture.jpg")
+    loops = BackgroundLoops(settings)
+    loops.tick_inbox(conn)
+    loops.tick_inbox(conn)
+    assert not list(settings.inbox_dir.iterdir())
+    assert conn.execute("SELECT COUNT(*) FROM media").fetchone()[0] == 1
+    rows = conn.execute("SELECT original_name, job.kind, job.status FROM media "
+                        "JOIN job ON media.id=job.media_id").fetchall()
+    assert [tuple(r) for r in rows] == [("fixture.jpg", "detect", "queued")]

@@ -227,3 +227,16 @@ def test_species_portrait_skips_person_media(conn, settings, tmp_path):
                                           "bbox": [0.6, 0.1, 0.2, 0.6]}])
     classify(conn, settings, m, RACCOON)
     assert species_summary(conn)[0]["best_frame_id"] is None
+
+
+def test_person_only_stays_private(conn, settings, tmp_path):
+    from observatory_edge.queries import list_media
+
+    media = add_image(conn, settings, tmp_path)
+    detect(conn, settings, media, [{"category": "person", "conf": 0.96,
+                                    "bbox": [0.1, 0.2, 0.4, 0.6]}])
+    assert not list_media(conn)
+    assert list_media(conn, include_person=True)[0]["has_person"]
+    assert not encounters(conn)
+    assert not conn.execute("SELECT 1 FROM alert").fetchone()
+    assert not conn.execute("SELECT 1 FROM job WHERE kind='classify'").fetchone()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from tempfile import NamedTemporaryFile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -77,12 +78,18 @@ def pull_backup(edge_url: str, token: str, dest_dir: Path) -> Path:
                       headers={"Authorization": f"Bearer {token}"}, timeout=300) as r:
         r.raise_for_status()
         name = r.headers.get("x-backup-name") or "observatory-latest.sqlite"
-        tmp = dest_dir / (name + ".part")
-        with open(tmp, "wb") as f:
-            for chunk in r.iter_bytes():
-                f.write(chunk)
-    final = dest_dir / name
-    tmp.replace(final)
-    if not verify_backup(final):
-        raise RuntimeError(f"pulled backup {final} failed integrity check")
+        if Path(name).name != name or not name.endswith(".sqlite"):
+            raise RuntimeError("invalid backup filename")
+        final = dest_dir / name
+        with NamedTemporaryFile(dir=dest_dir, suffix=".part", delete=False) as f:
+            tmp = Path(f.name)
+            try:
+                for chunk in r.iter_bytes():
+                    f.write(chunk)
+                f.close()
+                if not verify_backup(tmp):
+                    raise RuntimeError("pulled backup failed integrity check")
+                tmp.replace(final)
+            finally:
+                tmp.unlink(missing_ok=True)
     return final
