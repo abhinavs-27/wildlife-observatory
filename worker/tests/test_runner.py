@@ -120,3 +120,23 @@ def test_sample_video(tmp_path):
     frames = sample_video(p, fps=1.0, max_frames=10)
     assert len(frames) == 3
     assert [round(o, 1) for _, o, _ in frames] == [0.0, 1.0, 2.0]
+
+
+def test_classifier_reconnects_after_edge_restart(monkeypatch):
+    calls = []
+
+    def handle(request):
+        assert request.headers["authorization"] == "Bearer test"
+        calls.append(request.url.path)
+        if len(calls) == 1:
+            return httpx.Response(503)
+        if len(calls) == 2:
+            assert json.loads(request.content)["kinds"] == ["classify"]
+            return httpx.Response(204)
+        raise StopIteration
+
+    client = EdgeClient("http://edge", "test", transport=httpx.MockTransport(handle))
+    monkeypatch.setattr("observatory_worker.runner.time.sleep", lambda seconds: None)
+    with pytest.raises(StopIteration):
+        Runner(client, FakeModels(), ["classify"], "mac").run_forever()
+    assert calls == ["/jobs/claim", "/jobs/claim", "/workers/heartbeat"]

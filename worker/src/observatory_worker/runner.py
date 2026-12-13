@@ -146,6 +146,11 @@ class Runner:
                 if time.time() - last_beat > 60:
                     self.client.worker_heartbeat(self.worker_id, self.kinds, self.capabilities())
                     last_beat = time.time()
+            except httpx.HTTPStatusError as e:
+                status = e.response.status_code
+                if status not in (408, 429) and not e.response.is_server_error:
+                    raise
+                log.warning("edge returned %d; retrying in %.0fs", status, sleep)
             except httpx.TransportError as e:
                 log.warning("edge unreachable (%s); retrying in %.0fs", e, sleep)
             time.sleep(sleep)
