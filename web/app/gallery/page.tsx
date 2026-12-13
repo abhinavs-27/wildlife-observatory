@@ -6,86 +6,90 @@ import { localTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-type Search = Promise<{ species?: string; status?: string; kind?: string }>;
+const views = ["Wildlife", "Uncertain", "Empty", "Videos", "Failed", "People", "All captures"];
+const pageSize = 48;
+type Search = Promise<{ species?: string; view?: string; page?: string; status?: string; kind?: string }>;
 
-const STATUS_LABEL: Record<string, string> = {
-  detected: "Animal",
-  empty: "Empty",
-  pending: "Waiting for detection",
-  failed: "Failed",
-};
+function caption(m: MediaItem) {
+  const labels: string[] = [];
+  if (m.has_person) labels.push("Person" + (m.person_score ? ` · ${(100 * m.person_score).toFixed(1)}%` : ""));
+  if (m.status === "detected" || m.animal_score) {
+    labels.push((m.status === "detected" ? "Animal" : "Below animal threshold") +
+      (m.animal_score ? ` · ${(100 * m.animal_score).toFixed(1)}%` : ""));
+  }
+  return labels.join(" / ") || ({ empty: "No animal detected", pending: "Processing", failed: "Failed" }[m.status] ?? m.status);
+}
 
 export default async function Gallery({ searchParams }: { searchParams: Search }) {
-  const { species, status, kind } = await searchParams;
+  const params = await searchParams;
+  const legacy = params.kind === "video" ? "Videos" : params.status === "empty" ? "Empty" :
+    params.status === "failed" ? "Failed" : "Wildlife";
+  const view = views.find(v => v.toLowerCase() === params.view) ?? legacy;
+  const privateView = view === "People" || view === "All captures";
+  const species = view === "Wildlife" ? params.species : undefined;
+  const page = Math.max(1, Math.min(1000000, Math.floor(Number(params.page)) || 1));
+  const query = {
+    status: ({ Wildlife: "detected", Empty: "empty", Failed: "failed" } as Record<string, string>)[view],
+    kind: view === "Videos" ? "video" : undefined,
+    review: view === "People" || view === "Uncertain" ? view.toLowerCase() : undefined,
+    include_person: privateView ? "true" : undefined, species,
+    limit: String(pageSize + 1), offset: String((page - 1) * pageSize),
+  };
   let media: MediaItem[];
   let summary: SpeciesSummary[];
   try {
     [media, summary] = await Promise.all([
-      edge<MediaItem[]>(`/api/media${qs({ species, status, kind, limit: "120" })}`),
-      edge<SpeciesSummary[]>("/api/species"),
+      edge<MediaItem[]>(`/api/media${qs(query)}`),
+      view === "Wildlife" ? edge<SpeciesSummary[]>("/api/species") : Promise.resolve([]),
     ]);
   } catch (e) {
     return <Offline message={e instanceof EdgeUnavailable ? e.message : undefined} />;
   }
-
-  const link = (p: Record<string, string | undefined>) => `/gallery${qs({ species, status, kind, ...p })}`;
-
+  const link = (v: string, sp?: string, n = 1) =>
+    `/gallery${qs({ view: v.toLowerCase(), species: sp, page: n > 1 ? String(n) : undefined })}`;
   return (
     <>
-      <h1 style={{ marginBottom: 16 }}>Photos and clips</h1>
-      <div className="filters" role="group" aria-label="Filters">
-        <Link className="chip" href="/gallery" aria-current={!species && !status && !kind}>
-          Everything
-        </Link>
-        {["detected", "empty", "failed"].map((s) => (
-          <Link key={s} className="chip" href={link({ status: status === s ? undefined : s })} aria-current={status === s}>
-            {STATUS_LABEL[s]}
-          </Link>
-        ))}
-        <Link className="chip" href={link({ kind: kind === "video" ? undefined : "video" })} aria-current={kind === "video"}>
-          Videos
-        </Link>
-        {summary.map((s) => (
-          <Link
-            key={s.species}
-            className="chip"
-            href={link({ species: species === s.species ? undefined : s.species })}
-            aria-current={species === s.species}
-          >
-            {s.species}
-          </Link>
-        ))}
+      <h1>Photos and clips</h1>
+      <p className="muted">
+        {privateView ? <>This view includes people. <Link href="/gallery">Hide people</Link></> :
+          "People are hidden unless you choose People or All captures."}
+      </p>
+      <div className="filters" role="group" aria-label="Capture filters">
+        {views.map(v => <Link key={v} className="chip" href={link(v)} prefetch={false}
+          aria-current={view === v}>{v}</Link>)}
       </div>
-      <p className="muted">Photos with people in them are hidden here for privacy; they stay available inside each sighting.</p>
-      {media.length === 0 ? (
-        <div className="notice">Nothing matches these filters.</div>
-      ) : (
-        <div className="gallery">
-          {media.map((m) => {
-            const body =
-              m.frame_id != null ? (
-                <div className="gallery-img">
-                  <LitImage src={`/frames/${m.frame_id}/file`} alt={m.original_name} />
-                </div>
-              ) : (
-                <div className="empty-photo">{m.status === "failed" ? `Couldn't process: ${m.error ?? "unknown error"}` : m.kind === "video" ? "Video (no animal frames)" : "No preview"}</div>
-              );
-            return (
-              <figure key={m.id}>
-                {m.encounter_id ? <Link href={`/encounters/${m.encounter_id}`}>{body}</Link> : body}
-                <figcaption>
-                  <span>{localTime(m.captured_at)}</span>
-                  <span>
-                    {m.kind === "video" ? "Video · " : ""}
-                    {STATUS_LABEL[m.status] ?? m.status}
-                    {m.n_animals > 1 ? ` (${m.n_animals})` : ""}
-                  </span>
-                </figcaption>
-              </figure>
-            );
-          })}
-        </div>
-      )}
+      {summary.length > 0 && <div className="filters" role="group" aria-label="Species">
+        {summary.map(s => <Link key={s.species} className="chip" aria-current={species === s.species}
+          href={link(view, species === s.species ? undefined : s.species)}>{s.species}</Link>)}
+      </div>}
+      {view === "Uncertain" && <p className="muted">These captures have an animal score below the detection threshold. They do not count as sightings.</p>}
+      {view === "Empty" && <p className="muted">No animal reached the threshold. This includes uncertain captures.</p>}
+      {!media.length && <div className="notice">{view === "Wildlife" && !species && page === 1 ?
+        "No wildlife photos yet. To check a walk-by test, choose People." : "No captures match this filter."}</div>}
+      <div className="gallery">
+        {media.slice(0, pageSize).map(m => {
+          const original = `/media/${m.id}/original`;
+          const preview = m.frame_id != null ? `/frames/${m.frame_id}/file` :
+            m.kind === "image" && !m.purged_at ? original : null;
+          return <figure key={m.id}>
+            {preview ? <a href={m.purged_at || m.kind === "video" ? preview : original}>
+              <div className="gallery-img"><LitImage src={preview} alt={m.original_name} /></div>
+            </a> : <div className="empty-photo">{m.purged_at ? "Original removed" : "No preview"}</div>}
+            <figcaption className="capture-caption">
+              <strong>{caption(m)}</strong>
+              <span>{localTime(m.captured_at)} · #{m.id}</span>
+              <span>
+                {m.purged_at ? "Original removed" : <a href={original}>{m.kind === "video" ? "Open video" : "Full photo"}</a>}
+                {m.encounter_id && <> · <Link href={`/encounters/${m.encounter_id}`}>View encounter</Link></>}
+              </span>
+            </figcaption>
+          </figure>;
+        })}
+      </div>
+      <div className="filters">
+        {page > 1 && <Link className="chip" prefetch={false} href={link(view, species, page - 1)}>Newer</Link>}
+        {media.length > pageSize && <Link className="chip" prefetch={false} href={link(view, species, page + 1)}>Older</Link>}
+      </div>
     </>
   );
 }

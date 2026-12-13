@@ -7,7 +7,7 @@ import secrets
 import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated, Iterator
+from typing import Annotated, Iterator, Literal
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -308,9 +308,10 @@ def create_app(settings: Settings | None = None, start_background: bool = False)
     @app.get("/api/media")
     def api_media(conn: Conn, status: str | None = None, kind: str | None = None,
                   species: str | None = None, include_person: bool = False, limit: int = 60,
-                  offset: int = 0):
+                  offset: int = 0, review: Literal["people", "uncertain"] | None = None):
         return list_media(conn, status=status, kind=kind, species=species,
-                          include_person=include_person, limit=min(limit, 500), offset=offset)
+                          include_person=include_person, limit=min(limit, 500), offset=offset,
+                          review=review, animal_threshold=settings.animal_threshold)
 
     @app.get("/api/species")
     def api_species(conn: Conn):

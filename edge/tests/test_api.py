@@ -159,3 +159,25 @@ def test_result_after_job_completed_is_rejected(client, settings, media_id):
         apply_detect_result(c, settings, job, payload)
     assert c.execute("SELECT COUNT(*) FROM detection").fetchone()[0] == 1
     c.close()
+
+
+@pytest.mark.parametrize("person,score", [(True, .1593), (False, .15), (False, .8), (False, 0)])
+def test_gallery_review_filters(client, media_id, person, score):
+    job = claim(client).json()
+    dets = [{"category": cat, "conf": conf, "bbox": [.1, .1, .2, .3]}
+            for cat, conf in [("animal", score), ("person", .75 if person else 0)] if conf]
+    response = client.post(f"/jobs/{job['job_id']}/result", headers=AUTH, json={
+        "claim_token": job["claim_token"], "model": {"name": "fixture", "version": "1"},
+        "frames": [{"frame_id": job["frames"][0]["frame_id"], "detections": dets}]})
+    assert response.status_code == 200
+    def items(params):
+        return client.get("/api/media", params=params).json()
+    assert bool(items({})) == (not person)
+    assert not items({"review": "people"})
+    assert bool(items({"review": "people", "include_person": True})) == person
+    assert bool(items({"review": "uncertain"})) == (not person and 0 < score < .2)
+    row, = items({"include_person": True})
+    assert row["id"] == media_id
+    assert row["animal_score"] == (score or None)
+    assert row["n_animals"] == int(score >= .2)
+    assert row["person_score"] == (.75 if person else None)

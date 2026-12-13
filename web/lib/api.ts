@@ -77,6 +77,9 @@ export type EncounterDetail = EncounterSummary & {
 };
 
 export type MediaItem = {
+  animal_score: number | null;
+  person_score: number | null;
+  purged_at: string | null;
   id: number;
   kind: string;
   original_name: string;

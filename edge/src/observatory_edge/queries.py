@@ -132,7 +132,8 @@ def media_detail(conn: sqlite3.Connection, m: sqlite3.Row) -> dict:
 
 def list_media(conn: sqlite3.Connection, status: str | None = None, kind: str | None = None,
                include_person: bool = False, species: str | None = None,
-               limit: int = 60, offset: int = 0) -> list[dict]:
+               limit: int = 60, offset: int = 0, *, review: str | None = None,
+               animal_threshold: float = 0.2) -> list[dict]:
     where, args = ["1=1"], []
     if status:
         where.append("m.status=?")
@@ -142,20 +143,32 @@ def list_media(conn: sqlite3.Connection, status: str | None = None, kind: str | 
         args.append(kind)
     if not include_person:
         where.append("m.has_person=0")
+    if review == "people":
+        where.append("m.has_person=1")
+    elif review == "uncertain":
+        where.append("""m.status='empty' AND EXISTS (
+            SELECT 1 FROM detection d WHERE d.media_id=m.id
+            AND d.run_id=m.active_detection_run_id AND d.category='animal'
+            AND d.confidence > 0 AND d.confidence < ?)""")
+        args.append(animal_threshold)
     if species:
         where.append("EXISTS (SELECT 1 FROM encounter_media em JOIN encounter e ON "
                      f"e.id=em.encounter_id WHERE em.media_id=m.id AND {SPECIES_MATCH})")
         args.append(species)
     rows = conn.execute(
         f"""SELECT m.id, m.kind, m.original_name, m.captured_at, m.status, m.error,
-                   m.has_person, m.width, m.height,
+                   m.has_person, m.purged_at, m.width, m.height,
                    (SELECT f.id FROM frame f WHERE f.media_id=m.id ORDER BY f.idx LIMIT 1) frame_id,
                    (SELECT em.encounter_id FROM encounter_media em WHERE em.media_id=m.id
                      LIMIT 1) encounter_id,
+                   (SELECT MAX(d.confidence) FROM detection d WHERE d.media_id=m.id
+                     AND d.run_id=m.active_detection_run_id AND d.category='animal') animal_score,
+                   (SELECT MAX(d.confidence) FROM detection d WHERE d.media_id=m.id
+                     AND d.run_id=m.active_detection_run_id AND d.category='person') person_score,
                    (SELECT COUNT(*) FROM detection d WHERE d.media_id=m.id
-                     AND d.run_id=m.active_detection_run_id AND d.category='animal') n_animals
+                     AND d.run_id=m.active_detection_run_id AND d.category='animal' AND d.confidence>=?) n_animals
             FROM media m WHERE {' AND '.join(where)}
-            ORDER BY m.captured_at DESC LIMIT ? OFFSET ?""", (*args, limit, offset)).fetchall()
+            ORDER BY m.captured_at DESC, m.id DESC LIMIT ? OFFSET ?""", (animal_threshold, *args, limit, offset)).fetchall()
     return [dict(r) for r in rows]
 
 
