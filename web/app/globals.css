@@ -16,8 +16,8 @@
   --bar: #6fa64d;
   --radius-photo: 10px;
   --radius-control: 999px;
-  --font-display: var(--font-barlow), "Arial Narrow", sans-serif;
-  --font-body: var(--font-atkinson), system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
   color-scheme: dark;
 }
 
