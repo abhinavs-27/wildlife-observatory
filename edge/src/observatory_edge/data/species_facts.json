@@ -1,0 +1,738 @@
+{
+  "sources": {
+    "traits": "University of Michigan Museum of Zoology, Animal Diversity Web. Species accounts linked per record. Size is reported mass or length. Activity summarizes behavior tags, not a local prediction. Diet is a broad category.",
+    "mammals": "https://www.nj.gov/dep/fgw/chkmamls.htm",
+    "birds": "https://en.wikipedia.org/wiki/List_of_birds_of_New_Jersey",
+    "status": "Recorded occurrence only, including historical names. No conservation ranking or local sighting implied."
+  },
+  "species": {
+    "procyon lotor": {
+      "activity": "nocturnal",
+      "size": "1.8 to 10.4 kg",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Procyon_lotor/"
+    },
+    "odocoileus virginianus": {
+      "activity": "crepuscular",
+      "size": "57.0 to 137.0 kg",
+      "diet": "Herbivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Odocoileus_virginianus/"
+    },
+    "sciurus carolinensis": {
+      "activity": "diurnal",
+      "size": "338 to 750 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Sciurus_carolinensis/"
+    },
+    "sylvilagus floridanus": {
+      "activity": "nocturnal",
+      "size": "0.8 to 1.53 kg",
+      "diet": "Folivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Sylvilagus_floridanus/"
+    },
+    "vulpes vulpes": {
+      "activity": "nocturnal",
+      "size": "3 to 14 kg",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Vulpes_vulpes/"
+    },
+    "urocyon cinereoargenteus": {
+      "activity": "nocturnal",
+      "size": "2 to 9 kg",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Urocyon_cinereoargenteus/"
+    },
+    "canis latrans": {
+      "activity": "nocturnal",
+      "size": "7 to 21 kg",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Canis_latrans/"
+    },
+    "ursus americanus": {
+      "activity": "crepuscular",
+      "size": "39.0 to 409.0 kg",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Ursus_americanus/"
+    },
+    "mephitis mephitis": {
+      "activity": "nocturnal",
+      "size": "0.7 to 6.3 kg",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Mephitis_mephitis/"
+    },
+    "marmota monax": {
+      "activity": "diurnal",
+      "size": "2 to 6 kg",
+      "diet": "Folivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Marmota_monax/"
+    },
+    "didelphis virginiana": {
+      "activity": "nocturnal",
+      "size": "1.9 to 6 kg",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Didelphis_virginiana/"
+    },
+    "lynx rufus": {
+      "activity": "nocturnal",
+      "size": "4 to 15 kg",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Lynx_rufus/"
+    },
+    "castor canadensis": {
+      "activity": "nocturnal",
+      "size": "13 to 32 kg",
+      "diet": "Herbivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Castor_canadensis/"
+    },
+    "tamiasciurus hudsonicus": {
+      "activity": "diurnal",
+      "size": "197.3 to 282.2 g",
+      "diet": "Granivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Tamiasciurus_hudsonicus/"
+    },
+    "glaucomys volans": {
+      "activity": "nocturnal",
+      "size": "38 to 90 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Glaucomys_volans/"
+    },
+    "peromyscus leucopus": {
+      "activity": "nocturnal",
+      "size": "15.0 to 25.0 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Peromyscus_leucopus/"
+    },
+    "mus musculus": {
+      "activity": "nocturnal",
+      "size": "12.0 to 30.0 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Mus_musculus/"
+    },
+    "rattus norvegicus": {
+      "activity": "nocturnal",
+      "size": "140 to 500 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Rattus_norvegicus/"
+    },
+    "microtus pennsylvanicus": {
+      "activity": "cathemeral",
+      "size": "33.75 to 50.49 g",
+      "diet": "Herbivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Microtus_pennsylvanicus/"
+    },
+    "ondatra zibethicus": {
+      "activity": "nocturnal",
+      "size": "680.0 to 1800.0 g",
+      "diet": "Herbivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Ondatra_zibethicus/"
+    },
+    "condylura cristata": {
+      "activity": "cathemeral",
+      "size": "35 to 75 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Condylura_cristata/"
+    },
+    "scalopus aquaticus": {
+      "activity": "diurnal",
+      "size": "65 to 140 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Scalopus_aquaticus/"
+    },
+    "myotis lucifugus": {
+      "activity": "nocturnal",
+      "size": "5 to 14 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Myotis_lucifugus/"
+    },
+    "eptesicus fuscus": {
+      "activity": "nocturnal",
+      "size": "Mean 23 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Eptesicus_fuscus/"
+    },
+    "blarina brevicauda": {
+      "activity": "cathemeral",
+      "size": "18.0 to 30.0 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Blarina_brevicauda/"
+    },
+    "sorex cinereus": {
+      "activity": "nocturnal",
+      "size": "2.5 to 4.0 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Sorex_cinereus/"
+    },
+    "glaucomys sabrinus": {
+      "activity": "nocturnal",
+      "size": "75 to 140 g",
+      "diet": "Granivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Glaucomys_sabrinus/"
+    },
+    "lasiurus borealis": {
+      "activity": "nocturnal",
+      "size": "7 to 13 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Lasiurus_borealis/"
+    },
+    "lasiurus cinereus": {
+      "activity": "nocturnal",
+      "size": "20 to 35 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Lasiurus_cinereus/"
+    },
+    "mustela frenata": {
+      "activity": "cathemeral",
+      "size": "80 to 450 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Mustela_frenata/"
+    },
+    "cardinalis cardinalis": {
+      "activity": "diurnal",
+      "size": "42 to 48 g",
+      "diet": "Granivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Cardinalis_cardinalis/"
+    },
+    "cyanocitta cristata": {
+      "activity": "diurnal",
+      "size": "65 to 109 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Cyanocitta_cristata/"
+    },
+    "turdus migratorius": {
+      "activity": "diurnal",
+      "size": "Mean 77 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Turdus_migratorius/"
+    },
+    "corvus brachyrhynchos": {
+      "activity": "diurnal",
+      "size": "Mean 450 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Corvus_brachyrhynchos/"
+    },
+    "corvus ossifragus": {
+      "activity": "diurnal",
+      "size": "195 to 330 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Corvus_ossifragus/"
+    },
+    "sitta carolinensis": {
+      "activity": "diurnal",
+      "size": "Mean 20 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Sitta_carolinensis/"
+    },
+    "sitta canadensis": {
+      "activity": "diurnal",
+      "size": "Mean 10 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Sitta_canadensis/"
+    },
+    "certhia americana": {
+      "activity": "diurnal",
+      "size": "7.2 to 9.9 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Certhia_americana/"
+    },
+    "dumetella carolinensis": {
+      "activity": "diurnal",
+      "size": "23 to 56 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Dumetella_carolinensis/"
+    },
+    "mimus polyglottos": {
+      "activity": "diurnal",
+      "size": "47 to 51 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Mimus_polyglottos/"
+    },
+    "thryothorus ludovicianus": {
+      "activity": "diurnal",
+      "size": "Mean 20 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Thryothorus_ludovicianus/"
+    },
+    "troglodytes aedon": {
+      "activity": "diurnal",
+      "size": "10 to 12 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Troglodytes_aedon/"
+    },
+    "sialia sialis": {
+      "activity": "diurnal",
+      "size": "27 to 34 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Sialia_sialis/"
+    },
+    "hylocichla mustelina": {
+      "activity": "diurnal",
+      "size": "40 to 50 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Hylocichla_mustelina/"
+    },
+    "catharus guttatus": {
+      "activity": "diurnal",
+      "size": "Mean 27.8 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Catharus_guttatus/"
+    },
+    "sturnus vulgaris": {
+      "activity": "diurnal",
+      "size": "70.0 to 100.0 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Sturnus_vulgaris/"
+    },
+    "bombycilla cedrorum": {
+      "activity": "diurnal",
+      "size": "Mean 32 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Bombycilla_cedrorum/"
+    },
+    "passer domesticus": {
+      "activity": "diurnal",
+      "size": "Mean 28.5 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Passer_domesticus/"
+    },
+    "melospiza melodia": {
+      "activity": "diurnal",
+      "size": "Mean 19.1 g",
+      "diet": "Granivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Melospiza_melodia/"
+    },
+    "spizella passerina": {
+      "activity": "diurnal",
+      "size": "11 to 15.5 g",
+      "diet": "Granivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Spizella_passerina/"
+    },
+    "junco hyemalis": {
+      "activity": "diurnal",
+      "size": "Mean 19 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Junco_hyemalis/"
+    },
+    "zonotrichia albicollis": {
+      "activity": "diurnal",
+      "size": "Mean 26 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Zonotrichia_albicollis/"
+    },
+    "agelaius phoeniceus": {
+      "activity": "diurnal",
+      "size": "41.6 to 70.5 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Agelaius_phoeniceus/"
+    },
+    "quiscalus quiscula": {
+      "activity": "diurnal",
+      "size": "92 to 131 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Quiscalus_quiscula/"
+    },
+    "molothrus ater": {
+      "activity": "diurnal",
+      "size": "38 to 50 g",
+      "diet": "Herbivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Molothrus_ater/"
+    },
+    "icterus galbula": {
+      "activity": "diurnal",
+      "size": "28 to 42 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Icterus_galbula/"
+    },
+    "setophaga ruticilla": {
+      "activity": "diurnal",
+      "size": "6 to 9 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Setophaga_ruticilla/"
+    },
+    "passerina cyanea": {
+      "activity": "diurnal",
+      "size": "12 to 18 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Passerina_cyanea/"
+    },
+    "colaptes auratus": {
+      "activity": "diurnal",
+      "size": "Mean 170.0 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Colaptes_auratus/"
+    },
+    "melanerpes carolinus": {
+      "activity": "diurnal",
+      "size": "Mean 75.2 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Melanerpes_carolinus/"
+    },
+    "falco sparverius": {
+      "activity": "diurnal",
+      "size": "80 to 165 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Falco_sparverius/"
+    },
+    "falco peregrinus": {
+      "activity": "diurnal",
+      "size": "Mean 907 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Falco_peregrinus/"
+    },
+    "buteo jamaicensis": {
+      "activity": "diurnal",
+      "size": "795 to 1224 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Buteo_jamaicensis/"
+    },
+    "buteo lineatus": {
+      "activity": "diurnal",
+      "size": "550 to 700 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Buteo_lineatus/"
+    },
+    "buteo platypterus": {
+      "activity": "diurnal",
+      "size": "265 to 560 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Buteo_platypterus/"
+    },
+    "accipiter striatus": {
+      "activity": "diurnal",
+      "size": "87 to 218 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Accipiter_striatus/"
+    },
+    "haliaeetus leucocephalus": {
+      "activity": "diurnal",
+      "size": "Mean 4.3 kg",
+      "diet": "Piscivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Haliaeetus_leucocephalus/"
+    },
+    "pandion haliaetus": {
+      "activity": "diurnal",
+      "size": "1200 to 2000 g",
+      "diet": "Piscivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Pandion_haliaetus/"
+    },
+    "cathartes aura": {
+      "activity": "diurnal",
+      "size": "0.85 to 2.00 kg",
+      "diet": "Scavenger",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Cathartes_aura/"
+    },
+    "bubo virginianus": {
+      "activity": "nocturnal",
+      "size": "Mean 1.3 (males) 1.7 (females) kg",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Bubo_virginianus/"
+    },
+    "strix varia": {
+      "activity": "nocturnal",
+      "size": "630 to 800 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Strix_varia/"
+    },
+    "asio otus": {
+      "activity": "nocturnal",
+      "size": "220 to 435 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Asio_otus/"
+    },
+    "aegolius acadicus": {
+      "activity": "nocturnal",
+      "size": "65 to 110 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Aegolius_acadicus/"
+    },
+    "archilochus colubris": {
+      "activity": "diurnal",
+      "size": "3.4 to 3.8 g",
+      "diet": "Nectarivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Archilochus_colubris/"
+    },
+    "zenaida macroura": {
+      "activity": "diurnal",
+      "size": "96.0 to 170.0 g",
+      "diet": "Granivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Zenaida_macroura/"
+    },
+    "meleagris gallopavo": {
+      "activity": "diurnal",
+      "size": "3.6 to 11 kg",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Meleagris_gallopavo/"
+    },
+    "aix sponsa": {
+      "activity": "diurnal",
+      "size": "635 to 681 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Aix_sponsa/"
+    },
+    "ardea herodias": {
+      "activity": "diurnal",
+      "size": "2.1 to 2.5 kg",
+      "diet": "Piscivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Ardea_herodias/"
+    },
+    "ardea alba": {
+      "activity": "diurnal",
+      "size": "912 to 1140 g",
+      "diet": "Piscivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Ardea_alba/"
+    },
+    "butorides virescens": {
+      "activity": "diurnal",
+      "size": "Mean 175 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Butorides_virescens/"
+    },
+    "charadrius vociferus": {
+      "activity": "cathemeral",
+      "size": "Mean 88 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Charadrius_vociferus/"
+    },
+    "hirundo rustica": {
+      "activity": "diurnal",
+      "size": "17 to 20 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Hirundo_rustica/"
+    },
+    "tachycineta bicolor": {
+      "activity": "diurnal",
+      "size": "Mean 19 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Tachycineta_bicolor/"
+    },
+    "tyrannus tyrannus": {
+      "activity": "diurnal",
+      "size": "19.5 to 23 cm",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Tyrannus_tyrannus/"
+    },
+    "contopus virens": {
+      "activity": "diurnal",
+      "size": "Mean 14.1 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Contopus_virens/"
+    },
+    "myiarchus crinitus": {
+      "activity": "diurnal",
+      "size": "Mean 34 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Myiarchus_crinitus/"
+    },
+    "vireo olivaceus": {
+      "activity": "diurnal",
+      "size": "Mean 17 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Vireo_olivaceus/"
+    },
+    "vireo gilvus": {
+      "activity": "diurnal",
+      "size": "Mean 12.0 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Vireo_gilvus/"
+    },
+    "vireo griseus": {
+      "activity": "diurnal",
+      "size": "Mean 11.5 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Vireo_griseus/"
+    },
+    "regulus satrapa": {
+      "activity": "diurnal",
+      "size": "6.1 to 6.3 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Regulus_satrapa/"
+    },
+    "catharus ustulatus": {
+      "activity": "diurnal",
+      "size": "23 to 25 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Catharus_ustulatus/"
+    },
+    "spizella pusilla": {
+      "activity": "diurnal",
+      "size": "11.4 to 15.7 g",
+      "diet": "Granivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Spizella_pusilla/"
+    },
+    "passerculus sandwichensis": {
+      "activity": "diurnal",
+      "size": "15 to 28 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Passerculus_sandwichensis/"
+    },
+    "pooecetes gramineus": {
+      "activity": "diurnal",
+      "size": "20.9 to 28 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Pooecetes_gramineus/"
+    },
+    "dolichonyx oryzivorus": {
+      "activity": "diurnal",
+      "size": "Mean 43 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Dolichonyx_oryzivorus/"
+    },
+    "sturnella magna": {
+      "activity": "diurnal",
+      "size": "90 to 150 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Sturnella_magna/"
+    },
+    "mniotilta varia": {
+      "activity": "diurnal",
+      "size": "9 to 15 g",
+      "diet": "Insectivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Mniotilta_varia/"
+    },
+    "cygnus olor": {
+      "activity": "diurnal",
+      "size": "7600 to 14300 g",
+      "diet": "Folivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Cygnus_olor/"
+    },
+    "aythya affinis": {
+      "activity": "diurnal",
+      "size": "600 to 1200 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Aythya_affinis/"
+    },
+    "aythya valisineria": {
+      "activity": "diurnal",
+      "size": "863 to 1589 g",
+      "diet": "Omnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Aythya_valisineria/"
+    },
+    "aythya collaris": {
+      "activity": "diurnal",
+      "size": "490 to 910 g",
+      "diet": "Folivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Aythya_collaris/"
+    },
+    "mergus merganser": {
+      "activity": "diurnal",
+      "size": "1050 to 2054 g",
+      "diet": "Piscivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Mergus_merganser/"
+    },
+    "bucephala albeola": {
+      "activity": "cathemeral",
+      "size": "270 to 513 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Bucephala_albeola/"
+    },
+    "bucephala clangula": {
+      "activity": "diurnal",
+      "size": "Mean 800-1000 g",
+      "diet": "Carnivore",
+      "nj_status": "Recorded in New Jersey",
+      "source": "https://animaldiversity.org/accounts/Bucephala_clangula/"
+    }
+  }
+}

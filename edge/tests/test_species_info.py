@@ -87,3 +87,11 @@ def test_facts_file_is_well_formed():
         assert key == key.lower() and len(key.split()) == 2, key
         assert f["activity"] in {"nocturnal", "diurnal", "crepuscular", "cathemeral"}, key
         assert f["size"] and f["diet"] and f["nj_status"], key
+
+
+def test_regenerated_species_have_sources():
+    from observatory_edge.species_info import _facts
+    facts = _facts()
+    assert len(facts) >= 104
+    for name, details in facts.items():
+        assert details["source"].endswith("/" + name.capitalize().replace(" ", "_") + "/")
