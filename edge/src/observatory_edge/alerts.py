@@ -137,7 +137,7 @@ def send_pending_alerts(conn: sqlite3.Connection, settings: Settings,
             stats["skipped"] += 1
             continue
         image = None
-        if a["attach_frame_id"]:
+        if settings.ntfy_images and a["attach_frame_id"]:
             image = render_snapshot(settings, conn, a["attach_frame_id"], a["attach_detection_id"])
         try:
             tags = {"encounter": "paw_prints", "milestone": "tada", "digest": "newspaper"}.get(
@@ -150,7 +150,7 @@ def send_pending_alerts(conn: sqlite3.Connection, settings: Settings,
         except Exception as e:
             attempts = a["attempts"] + 1
             conn.execute("UPDATE alert SET attempts=?, error=?, status=? WHERE id=?",
-                         (attempts, str(e)[:500], "failed" if attempts >= 20 else "pending",
+                         (attempts, type(e).__name__, "failed" if attempts >= 20 else "pending",
                           a["id"]))
             stats["failed"] += 1
     return stats

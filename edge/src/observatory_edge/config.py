@@ -29,6 +29,7 @@ class Settings:
     alert_max_age_s: int = 900
     ntfy_url: str = "https://ntfy.sh"
     ntfy_topic: str = ""
+    ntfy_images: bool = True
     disk_floor_pct: float = 95.0
     worker_offline_s: int = 300
     backups_keep: int = 7
@@ -98,6 +99,7 @@ def get_settings() -> Settings:
         alert_max_age_s=int(_env("ALERT_MAX_AGE_S", "900")),
         ntfy_url=_env("NTFY_URL", "https://ntfy.sh"),
         ntfy_topic=_env("NTFY_TOPIC", ""),
+        ntfy_images=_env("NTFY_IMAGES", "true").lower() in ("1", "true", "yes"),
         disk_floor_pct=float(_env("DISK_FLOOR_PCT", "95")),
         worker_offline_s=int(_env("WORKER_OFFLINE_S", "300")),
         backups_keep=int(_env("BACKUPS_KEEP", "7")),

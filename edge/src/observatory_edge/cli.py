@@ -24,6 +24,7 @@ def setup_logging(json_logs: bool) -> None:
     h = logging.StreamHandler()
     h.setFormatter(JsonFormatter() if json_logs else logging.Formatter(
         "%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # Request URLs may include private ntfy topics.
     logging.basicConfig(level=logging.INFO, handlers=[h], force=True)
 
 

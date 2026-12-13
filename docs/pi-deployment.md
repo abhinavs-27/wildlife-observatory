@@ -95,7 +95,7 @@ cd ~/wildlife-observatory
 cp .env.example .env
 #   WORKER_TOKEN=$(openssl rand -hex 24)
 #   NTFY_TOPIC=<something unguessable>; subscribe to it in the ntfy phone app
-#   BIND_ADDR=0.0.0.0        (LAN + Tailscale; do NOT port-forward on the router)
+#   BIND_ADDR=100.96.126.126 (Wildwood Tailscale IP; do NOT port-forward)
 #   DATA_PATH=/srv/observatory
 openssl rand -base64 18 > secrets/ftp_password.txt
 docker compose --profile pi up -d
@@ -188,3 +188,38 @@ Detect-only fits comfortably. Running both models on the Pi is borderline and ne
 benchmark first. The Mac measured 0.9 s/image for detection on 4 CPU threads. The Pi 400's
 Cortex-A72 is roughly 5–8× slower, so expect about 5–8 s per photo. That's an estimate until
 measured: run `scripts/benchmark.py` inside the worker container on the Pi.
+
+## Wildwood release from a Mac
+
+Use a clean checkout of this release, Docker Desktop with ARM64 buildx, and the Mac's existing
+verified SSH login to wildwood@100.96.126.126. No new key, port forwarding, or registry is needed.
+The scripts target this installation's hostname, Tailscale bindings, latest image tags, project
+directory and /srv/observatory. They stop if those assumptions fail.
+
+1. Run `bash scripts/release.sh deploy`. The Mac builds edge and web, streaming each image over
+   SSH. The Pi retains rollback tags and takes an online verified SQLite backup before activation.
+   Edge and web restart briefly. FTP and the detection worker keep running. A failed health or
+   gallery check triggers a return to the saved images. An interrupted SSH session may require a
+   manual status check. Pi source files are unchanged. Use this checkout for subsequent builds.
+2. Open the dashboard at http://100.96.126.126:3000/gallery and choose People. All captures
+   also includes people. These are display filters, not access controls. Anyone with network
+   access to this dashboard can select them. Uncertain includes below-threshold animal candidates
+   without an accepted animal or person. Empty includes these too. The default is Wildlife.
+3. For text alerts, run `bash scripts/release.sh alerts` with the ntfy app ready. This opts into
+   the public ntfy.sh service. Anyone with the topic can read or send messages. The script saves
+   a protected copy of the Pi environment under secrets, adds text-only notification settings,
+   restarts edge and puts the random topic on the Mac clipboard. Existing topics or a custom
+   server are left alone. Subscribe on the phone, then clear the clipboard. Avoid sharing the
+   topic or logs containing it. This option sends alert text and internal links, without photos.
+4. For off-device database backups and classification, keep this checkout at a stable path.
+   Install uv first, then run `bash scripts/release.sh agents` while logged into the Mac.
+   It syncs locked dependencies, checks a backup, and registers per-user launchd agents.
+   The classifier may need a large first model download. A noninteractive SSH login must work.
+   Tokens are obtained at startup through verified SSH. Backups run at login and every six hours
+   while available, into ~/WildlifeObservatoryBackups. These copies are not automatically pruned
+   and do not contain original footage. Check space periodically. The classifier retries
+   transport failures, and launchd relaunches exited workers. The Pi keeps detecting on its own.
+   To inspect either service, use `launchctl print gui/$(id -u)/local.wildwood.classify` or
+   `launchctl print gui/$(id -u)/local.wildwood.backup`. Use `launchctl bootout` with the same
+   service target to stop it, then move the corresponding plist out of ~/Library/LaunchAgents
+   to prevent loading on the next login.

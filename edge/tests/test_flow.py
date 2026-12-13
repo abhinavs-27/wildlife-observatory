@@ -240,3 +240,18 @@ def test_person_only_stays_private(conn, settings, tmp_path):
     assert not encounters(conn)
     assert not conn.execute("SELECT 1 FROM alert").fetchone()
     assert not conn.execute("SELECT 1 FROM job WHERE kind='classify'").fetchone()
+
+
+def test_text_only_ntfy_does_not_render_photo(conn, settings, tmp_path, monkeypatch):
+    from observatory_edge import alerts
+    from unittest.mock import Mock
+
+    m = add_image(conn, settings, tmp_path)
+    detect(conn, settings, m, [animal()])
+    sender = Mock()
+    monkeypatch.setattr(alerts, "render_snapshot", lambda *args: pytest.fail("private mode"))
+    private = settings.with_(ntfy_images=False)
+    assert alerts.send_pending_alerts(conn, private, sender)["sent"] == 1
+    assert sender.send.call_args.args[2] is None
+    assert alerts.send_pending_alerts(conn, private, sender)["sent"] == 0
+    sender.send.assert_called_once()
