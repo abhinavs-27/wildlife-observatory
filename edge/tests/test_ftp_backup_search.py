@@ -44,6 +44,56 @@ def test_ftp_upload_lands_in_ready_atomically(ftp, tmp_path):
     assert not list((inbox / ".incoming").glob("*"))
 
 
+def _wait_for(path, tries=50):
+    for _ in range(tries):
+        if path.exists():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def test_ftp_camera_can_delete_its_own_test_file(ftp):
+    # Reolink's troubleshooting guide says the FTP account needs upload, download and delete.
+    inbox, port, _ = ftp
+    c = ftplib.FTP()
+    c.connect("127.0.0.1", port)
+    c.login("camera", "secret")
+    c.storbinary("STOR ftp_test.txt", io.BytesIO(b"test"))
+    assert "ftp_test.txt" in c.nlst()  # non-media stays in .incoming, visible to the camera
+    c.delete("ftp_test.txt")
+    c.quit()
+    assert not list((inbox / "ready").iterdir())
+    assert not list((inbox / ".incoming").iterdir())
+
+
+def test_ftp_temp_name_then_rename_is_finalized(ftp, tmp_path):
+    inbox, port, _ = ftp
+    jpg = make_jpeg(tmp_path / "snap.jpg").read_bytes()
+    c = ftplib.FTP()
+    c.connect("127.0.0.1", port)
+    c.login("camera", "secret")
+    c.storbinary("STOR snap.jpg.tmp", io.BytesIO(jpg))
+    c.rename("snap.jpg.tmp", "snap.jpg")
+    c.quit()
+    assert _wait_for(inbox / "ready" / "snap.jpg")
+    assert (inbox / "ready" / "snap.jpg").read_bytes() == jpg
+    assert not list((inbox / "ready").glob("*.tmp"))
+
+
+def test_ftp_upload_into_dated_subdirectory(ftp, tmp_path):
+    inbox, port, _ = ftp
+    jpg = make_jpeg(tmp_path / "snap.jpg").read_bytes()
+    c = ftplib.FTP()
+    c.connect("127.0.0.1", port)
+    c.login("camera", "secret")
+    for d in ("2026", "12", "12"):
+        c.mkd(d)
+        c.cwd(d)
+    c.storbinary("STOR Camera1_00_20261212103000.jpg", io.BytesIO(jpg))
+    c.quit()
+    assert _wait_for(inbox / "ready" / "Camera1_00_20261212103000.jpg")
+
+
 def test_ftp_refuses_when_disk_floor_reached(tmp_path):
     inbox = tmp_path / "inbox2"
     server = build_server(inbox, "camera", "secret", host="127.0.0.1", port=0,

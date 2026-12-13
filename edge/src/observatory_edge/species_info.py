@@ -28,7 +28,11 @@ REFRESH_DAYS = 90
 
 @lru_cache(maxsize=1)
 def _facts() -> dict:
-    raw = resources.files("observatory_edge").joinpath("data/species_facts.json").read_text()
+    try:
+        raw = resources.files("observatory_edge").joinpath("data/species_facts.json").read_text()
+    except FileNotFoundError:  # a missing table must not break species pages
+        log.warning("species_facts.json not bundled; species pages will show no facts")
+        return {}
     return json.loads(raw)["species"]
 
 

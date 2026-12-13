@@ -6,6 +6,7 @@ node_modules/
 .next/
 .env
 data/
+!edge/src/observatory_edge/data/
 samples/
 *.sqlite
 *.sqlite-*

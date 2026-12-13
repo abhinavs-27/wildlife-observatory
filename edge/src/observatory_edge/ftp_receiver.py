@@ -17,7 +17,11 @@ from pyftpdlib.authorizers import DummyAuthorizer
 from pyftpdlib.handlers import FTPHandler
 from pyftpdlib.servers import FTPServer
 
+from .timeparse import IMAGE_EXTS, VIDEO_EXTS
+
 log = logging.getLogger("observatory.ftp")
+
+MEDIA_EXTS = IMAGE_EXTS | VIDEO_EXTS
 
 
 def disk_used_pct(path: Path) -> float:
@@ -53,7 +57,20 @@ def make_handler(inbox: Path, disk_floor_pct: float, tls_cert: str | None = None
             return super().ftp_STOR(file, mode)
 
         def on_file_received(self, file):
-            src = Path(file)
+            # Non-media (a connection-test file, or a temp name renamed later) stays in
+            # .incoming so the camera can still delete or rename it.
+            if Path(file).suffix.lower() in MEDIA_EXTS:
+                self._finalize(Path(file))
+            else:
+                log.info("received non-media %s; left in .incoming", Path(file).name)
+
+        def ftp_RNTO(self, path):
+            result = super().ftp_RNTO(path)
+            if Path(path).suffix.lower() in MEDIA_EXTS and Path(path).is_file():
+                self._finalize(Path(path))
+            return result
+
+        def _finalize(self, src: Path) -> None:
             dest = unique_dest(ready, src.name)
             os.replace(src, dest)  # atomic within the same filesystem
             log.info("received %s -> %s", src.name, dest)
@@ -75,8 +92,9 @@ def build_server(inbox: Path, user: str, password: str, host: str = "0.0.0.0", p
                  disk_floor_pct: float = 95.0, tls_cert: str | None = None) -> FTPServer:
     handler, incoming = make_handler(inbox, disk_floor_pct, tls_cert)
     auth = DummyAuthorizer()
-    # Camera may create sub-directories; it can write but not delete or read others' files.
-    auth.add_user(user, password, str(incoming), perm="elwmM")
+    # Reolink needs upload, download and delete (and may rename). The home is .incoming only,
+    # which finished media leaves immediately, so this exposes nothing already received.
+    auth.add_user(user, password, str(incoming), perm="elradfmwM")
     handler.authorizer = auth
     handler.banner = "wildlife-observatory ftp receiver"
     if passive_ports:
