@@ -35,7 +35,7 @@ git clone https://github.com/abhinavs-27/wildlife-observatory ~/wildlife-observa
 ```bash
 docker buildx create --use --name obs 2>/dev/null || true
 for svc in edge worker web; do
-  docker buildx build --platform linux/arm64 -t observatory-$svc:latest --output type=docker,dest=/tmp/$svc.tar ./$svc
+  docker buildx build --platform linux/arm64 -t "observatory-${svc}:latest" --output type=docker,dest=/tmp/$svc.tar ./$svc
 done
 scp /tmp/{edge,worker,web}.tar observatory:/tmp/          # over Tailscale
 ssh observatory 'for f in /tmp/{edge,worker,web}.tar; do docker load -i $f; done'

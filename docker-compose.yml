@@ -76,6 +76,14 @@ services:
     # Host networking so passive-mode replies advertise the Pi's LAN address, not a
     # container IP (otherwise the camera hangs). Set FTP_MASQUERADE_ADDRESS if needed.
     network_mode: host
+    # The edge image's HEALTHCHECK probes the API on :8000, which isn't this process (and isn't
+    # on host loopback when BIND_ADDR is a specific IP). Check the FTP greeting instead.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket,sys; s=socket.create_connection(('127.0.0.1', 2121), timeout=4); sys.exit(0 if s.recv(64).startswith(b'220') else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
     mem_limit: 128m
     logging: *logging
 
