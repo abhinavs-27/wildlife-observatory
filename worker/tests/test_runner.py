@@ -140,3 +140,46 @@ def test_classifier_reconnects_after_edge_restart(monkeypatch):
     with pytest.raises(StopIteration):
         Runner(client, FakeModels(), ["classify"], "mac").run_forever()
     assert calls == ["/jobs/claim", "/jobs/claim", "/workers/heartbeat"]
+
+
+def test_video_late_group_and_empty_poster(tmp_path):
+    cv2 = pytest.importorskip("cv2")
+    path = tmp_path / "late.mp4"
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 10, (64, 48))
+    for i in range(400):
+        writer.write(np.full((48, 64, 3), 240 if i >= 380 else 0, dtype=np.uint8))
+    writer.release()
+    offsets = [sec for _, sec, _ in sample_video(path, fps=1, max_frames=8)]
+    assert len(offsets) == 8 and offsets[0] == 0 and offsets[-1] == 39.9
+
+    class FixtureDetector(FakeModels):
+        def detect(self, img):
+            return [dict(self.dets[0], bbox=[x, .1, .2, .2]) for x in (.1, .4, .7)] \
+                if img.getpixel((0, 0))[0] > 200 else []
+
+    class LocalClient:
+        def download_to(self, url, target):
+            target.write(path.read_bytes())
+
+        def upload_frames(self, job_id, token, frames):
+            self.offsets = [off for _, off, _ in frames]
+            return {i: 10 + i for i, _, _ in frames}
+
+    job = dict(DETECT_JOB, media={"kind": "video", "url": "/clip"})
+    client = LocalClient()
+    runner = Runner(client, FixtureDetector(), ["detect"], "test", video_max_frames=8)
+    result = runner.process_detect(job)
+    assert client.offsets == [39.9]
+    assert len(result["frames"][0]["detections"]) == 3
+    runner.models = FakeModels(dets=[])
+    assert runner.process_detect(job)["frames"][0]["detections"] == []
+    assert 15 <= client.offsets[0] <= 25
+
+
+def test_video_stream_download():
+    data = b"x" * 700000
+    client = EdgeClient("http://edge", "test", transport=httpx.MockTransport(
+        lambda req: httpx.Response(200, content=data)))
+    out = io.BytesIO()
+    client.download_to("/video", out)
+    assert out.getvalue() == data

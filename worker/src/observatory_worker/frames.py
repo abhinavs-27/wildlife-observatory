@@ -1,39 +1,61 @@
-"""Video frame sampling (in memory) with OpenCV."""
+"""Video frame sampling with OpenCV."""
 
 from __future__ import annotations
 
 import io
+import math
 from pathlib import Path
 
 from PIL import Image
 
 
-def sample_video(path: Path, fps: float = 1.0, max_frames: int = 30
-                 ) -> list[tuple[int, float, Image.Image]]:
-    """Return [(index, offset_seconds, PIL image)] sampled at ~`fps`, capped at `max_frames`."""
+def iter_video(path: Path, fps: float = 1.0, max_frames: int = 30):
+    """Decode sequentially, spacing capped samples over the entire clip."""
     import cv2
 
+    if fps <= 0 or max_frames < 1:
+        raise ValueError("positive fps and frame limit required")
     cap = cv2.VideoCapture(str(path))
-    if not cap.isOpened():
-        raise ValueError(f"cannot open video {path}")
-    src_fps = cap.get(cv2.CAP_PROP_FPS) or 0
-    if src_fps <= 0 or src_fps > 240:
-        src_fps = 25.0
-    step = max(1, round(src_fps / fps))
-    out: list[tuple[int, float, Image.Image]] = []
-    i = 0
-    while len(out) < max_frames:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        if i % step == 0:
-            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            out.append((len(out), i / src_fps, Image.fromarray(rgb)))
-        i += 1
-    cap.release()
-    if not out:
-        raise ValueError(f"no frames decoded from {path}")
-    return out
+    try:
+        if not cap.isOpened():
+            raise ValueError(f"cannot open video {path}")
+        rate = cap.get(cv2.CAP_PROP_FPS)
+        if not 0 < rate <= 240:
+            rate = 25.0
+        reported = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+        total = int(reported) if math.isfinite(reported) else 0
+        if total < 1:
+            total = 0
+            while cap.grab():
+                total += 1
+            cap.release()
+            cap = cv2.VideoCapture(str(path))
+        if total < 1:
+            raise ValueError(f"no frames decoded from {path}")
+        step = max(1, round(rate / fps))
+        count = min(max_frames, math.ceil(total / step))
+        if count == max_frames and total > count:
+            targets = ([total // 2] if count == 1 else
+                       [round(i * (total - 1) / (count - 1)) for i in range(count)])
+        else:
+            targets = range(0, total, step)
+        cursor = 0
+        for idx, target in enumerate(targets):
+            while cursor <= target:
+                if not cap.grab():
+                    raise ValueError(f"short video at frame {cursor} of {total}")
+                cursor += 1
+            ok, frame = cap.retrieve()
+            if not ok:
+                raise ValueError(f"cannot decode frame {target}")
+            yield idx, target / rate, Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+    finally:
+        cap.release()
+
+
+def sample_video(path: Path, fps: float = 1.0, max_frames: int = 30):
+    """List interface retained for tools and benchmarks."""
+    return list(iter_video(path, fps, max_frames))
 
 
 def jpeg_bytes(img: Image.Image, quality: int = 88) -> bytes:

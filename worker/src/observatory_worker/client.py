@@ -37,6 +37,14 @@ class EdgeClient:
     def download(self, url: str) -> bytes:
         return self._check(self.http.get(url)).content
 
+    def download_to(self, url, target):
+        with self.http.stream("GET", url) as response:
+            if response.is_error:
+                response.read()
+            self._check(response)
+            for chunk in response.iter_bytes(256 * 1024):
+                target.write(chunk)
+
     def upload_frames(self, job_id: int, token: str,
                       frames: list[tuple[int, float, bytes]]) -> dict[int, int]:
         files = [("files", (f"{i:05d}.jpg", data, "image/jpeg")) for i, _, data in frames]

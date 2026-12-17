@@ -14,7 +14,7 @@ import httpx
 from PIL import Image
 
 from .client import EdgeClient, StaleClaim
-from .frames import jpeg_bytes, sample_video
+from .frames import jpeg_bytes, iter_video
 from .models import Models
 
 log = logging.getLogger("observatory.worker")
@@ -94,10 +94,9 @@ class Runner:
     # ------------------------------------------------------------------ detect
     def process_detect(self, job: dict) -> dict:
         media = job["media"]
-        data = self.client.download(media["url"])
         t0 = time.perf_counter()
         if media["kind"] == "image":
-            img = Image.open(io.BytesIO(data))
+            img = Image.open(io.BytesIO(self.client.download(media["url"])))
             img.load()
             dets = self.models.detect(img)
             frames = [{"frame_id": job["frames"][0]["frame_id"], "detections": dets}]
@@ -106,19 +105,28 @@ class Runner:
 
         suffix = Path(media.get("original_name") or "clip.mp4").suffix or ".mp4"
         with tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
-            tmp.write(data)
+            self.client.download_to(media["url"], tmp)
             tmp.flush()
-            sampled = sample_video(Path(tmp.name), self.video_fps, self.video_max_frames)
-        scored = [(idx, off, img, self.models.detect(img)) for idx, off, img in sampled]
-        kept = [s for s in scored if s[3]]
-        if not kept:  # keep one poster frame for empty clips
-            kept = [scored[len(scored) // 2]]
+            kept = []
+            posters = []
+            count = 0
+            for idx, off, img in iter_video(Path(tmp.name), self.video_fps, self.video_max_frames):
+                count += 1
+                dets = self.models.detect(img)
+                if dets:
+                    posters.clear()
+                    kept.append((idx, off, jpeg_bytes(img), dets))
+                elif not kept:
+                    posters.append((idx, off, jpeg_bytes(img), []))
+                del img
+            if not kept:
+                kept = [posters[len(posters) // 2]]
         id_map = self.client.upload_frames(job["job_id"], job["claim_token"],
-                                           [(idx, off, jpeg_bytes(img)) for idx, off, img, _ in kept])
+                                           [(idx, off, jpg) for idx, off, jpg, _ in kept])
         frames = [{"frame_id": id_map[idx], "detections": dets} for idx, _, _, dets in kept]
         return {"model": self.models.detector_info, "frames": frames,
                 "timings": {"detect_s": round(time.perf_counter() - t0, 3),
-                            "frames_sampled": len(sampled), "frames_kept": len(kept)}}
+                            "frames_sampled": count, "frames_kept": len(kept)}}
 
     # ------------------------------------------------------------------ classify
     def process_classify(self, job: dict) -> dict:
