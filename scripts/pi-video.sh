@@ -34,7 +34,7 @@ docker run --rm --network none --memory 1400m "${mounts[@]}" "$image" python -c 
 compose=(docker compose --profile pi -f "$base")
 up=(up -d --no-deps --no-build --pull never --force-recreate worker)
 "${compose[@]}" -f "$patch" config -q
-last=$(docker logs --tail 30 "$svc" 2>&1 | grep '/jobs/claim HTTP' | tail -1 || true)
+last=$(docker logs --tail 30 "$svc" 2>&1 | grep -F "/jobs/claim " | tail -1 || true)
 if [[ "$last" != *"204 No Content"* ]]; then
   echo 'No idle claim found. Try again when idle.'
   exit 1
@@ -48,7 +48,7 @@ rollback() {
 trap rollback ERR HUP INT TERM
 "${compose[@]}" -f "$patch" "${up[@]}"
 for ((i=0;i<45;i++)); do
-  if docker logs --tail 60 "$svc" 2>&1 | grep -E 'POST .*/jobs/claim HTTP/1.1 20[04]' >/dev/null; then
+  if docker logs --tail 60 "$svc" 2>&1 | grep -E 'POST .*/jobs/claim "?HTTP/1[.]1 20[04] ' >/dev/null; then
     trap - ERR HUP INT TERM
     echo "Video worker connected. Keep $dir in place."
     exit 0
