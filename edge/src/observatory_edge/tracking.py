@@ -17,7 +17,7 @@ from .config import Settings
 from .db import parse_iso, to_iso, utcnow
 from .runs import get_live_run
 
-TRACKER_NAME, TRACKER_VERSION = "geometric-iou", "1.0"
+TRACKER_NAME, TRACKER_VERSION = "geometric-iou", "1.1"
 
 
 @dataclass
@@ -33,6 +33,8 @@ class Det:
     species: str = "pending"
     species_score: float = 0.0
     uncertain: bool = False
+    video: bool = False
+    reviewed: bool = False
 
 
 @dataclass
@@ -85,11 +87,26 @@ def link_tracks(dets: list[Det], max_gap_s: float, iou_min: float = 0.3,
                     continue
                 if (d.t - tr.end).total_seconds() > max_gap_s:
                     continue
-                last = tr.dets[-1].bbox
+                prev = tr.dets[-1]
+                dt = (d.t - tr.end).total_seconds()
+                video = d.video and d.media_id == prev.media_id
+                if video and dt > 3:
+                    continue
+                last = prev.bbox
                 score = iou(last, d.bbox)
                 if score < iou_min:
                     dist = centroid_dist(last, d.bbox)
                     score = (1 - dist / centroid_max) * iou_min if dist < centroid_max else 0
+                if video and len(tr.dets) >= 2:
+                    older = tr.dets[-2]
+                    elapsed = (prev.t - older.t).total_seconds()
+                    if older.media_id == d.media_id and 0 < elapsed and dt <= 2 * elapsed:
+                        # Predict the next center, discounting abrupt reversals.
+                        projected = tuple(last[k] + (last[k]-older.bbox[k])*dt/elapsed
+                                          for k in (0,1)) + last[2:]
+                        if centroid_dist(last, projected) < .30:
+                            near = max(0., 1 - centroid_dist(projected, d.bbox)/centroid_max)
+                            score = .45*score + .55*near
                 if score > best_score:
                     best, best_score = i, score
             if best is None:
@@ -104,7 +121,9 @@ def link_tracks(dets: list[Det], max_gap_s: float, iou_min: float = 0.3,
 def vote_species(track: Track) -> None:
     scores: dict[str, float] = defaultdict(float)
     uncertain_by: dict[str, list[bool]] = defaultdict(list)
-    for d in track.dets:
+    reviewed = [d for d in track.dets if d.reviewed]
+    voters = reviewed or track.dets
+    for d in voters:
         if d.species == "pending":
             continue
         scores[d.species] += d.species_score * d.conf
@@ -115,8 +134,19 @@ def vote_species(track: Track) -> None:
     winner = max(scores, key=scores.get)
     flags = uncertain_by[winner]
     track.species = winner
-    track.confidence = max(d.species_score for d in track.dets if d.species == winner)
-    track.uncertain = sum(flags) * 2 >= len(flags)
+    weight = sum(d.conf for d in voters if d.species != "pending")
+    track.confidence = scores[winner] / max(weight, 1e-9)
+    track.uncertain = (any(flags) or len(scores) > 1 or
+                       (not reviewed and any(d.video for d in voters) and len(flags)<2))
+
+
+def close_alternative(raw: str) -> bool:
+    """Flag close crop predictions without changing SpeciesNet's original label."""
+    try:
+        scores = sorted((float(t["score"]) for t in json.loads(raw)), reverse=True)
+    except (ValueError, TypeError, KeyError):
+        return True
+    return len(scores) >= 2 and scores[0] - scores[1] < 0.10
 
 
 def _load_dets(conn: sqlite3.Connection, settings: Settings, device_id: int, lo: str,
@@ -124,8 +154,8 @@ def _load_dets(conn: sqlite3.Connection, settings: Settings, device_id: int, lo:
     rows = conn.execute(
         """
         SELECT d.id, d.frame_id, d.media_id, d.observed_at, d.bbox_x, d.bbox_y, d.bbox_w,
-               d.bbox_h, d.confidence, m.has_person, m.suppress_alerts,
-               c.common_name, c.score, c.is_uncertain,
+               d.bbox_h, d.confidence, m.has_person, m.suppress_alerts, m.kind,
+               c.common_name, c.score, c.is_uncertain, c.raw_topk_json,
                (SELECT label FROM correction k
                  WHERE (k.target_type='detection' AND k.target_id=d.id)
                     OR (k.target_type='classification' AND k.target_id=c.id)
@@ -149,12 +179,13 @@ def _load_dets(conn: sqlite3.Connection, settings: Settings, device_id: int, lo:
             continue
         d = Det(r["id"], r["frame_id"], r["media_id"], parse_iso(r["observed_at"]),
                 (r["bbox_x"], r["bbox_y"], r["bbox_w"], r["bbox_h"]), r["confidence"],
-                bool(r["has_person"]), bool(r["suppress_alerts"]))
+                bool(r["has_person"]), bool(r["suppress_alerts"]), video=r["kind"] == "video")
         if r["corr_action"] in ("relabel", "confirm") and (r["corr_label"] or r["common_name"]):
+            d.reviewed = True
             d.species, d.species_score, d.uncertain = (r["corr_label"] or r["common_name"]), 1.0, False
         elif r["common_name"] is not None:
             d.species, d.species_score = r["common_name"], r["score"] or 0.0
-            d.uncertain = bool(r["is_uncertain"])
+            d.uncertain = bool(r["is_uncertain"]) or close_alternative(r["raw_topk_json"])
         out.append(d)
     return out
 
@@ -199,26 +230,29 @@ def _species_counts(group: list[Track]) -> list[dict]:
     for frame in per_frame.values():
         for sp, ids in frame.items():
             counts[sp] = max(counts[sp], len(ids))
-    unc = {tr.species: tr.uncertain for tr in group}
-    conf = {}
+    unc = {tr.species for tr in group if tr.uncertain}
+    conf = defaultdict(list)
     for tr in group:
-        conf[tr.species] = max(conf.get(tr.species, 0.0), tr.confidence)
+        conf[tr.species].append(tr.confidence)
     return sorted(
-        ({"species": sp, "count": n, "uncertain": unc.get(sp, False),
-          "confidence": round(conf.get(sp, 0.0), 4)} for sp, n in counts.items()),
+        ({"species": sp, "count": n, "uncertain": sp in unc,
+          "confidence": round(sum(conf[sp])/len(conf[sp]), 4)} for sp, n in counts.items()),
         key=lambda x: (x["species"] == "pending", -x["count"], x["species"]))
 
 
 def _apply_encounter_corrections(conn, enc_id: int, species: list[dict]) -> tuple[list[dict], bool]:
     row = conn.execute(
-        "SELECT action, label FROM correction WHERE target_type='encounter' AND target_id=? "
+        "SELECT action, label, animal_count, estimated FROM correction WHERE target_type='encounter' AND target_id=? "
         "ORDER BY id DESC LIMIT 1", (enc_id,)).fetchone()
     if not row:
         return species, False
     if row["action"] == "reject":
         return species, True
     if row["action"] == "relabel" and row["label"]:
-        total = max((s["count"] for s in species), default=1)
+        total = row["animal_count"] or max((s["count"] for s in species), default=1)
+        if row["estimated"]:
+            return [{"species": row["label"], "count": total, "uncertain": True,
+                     "confidence": 0.0, "estimated": True, "corrected": True}], False
         return [{"species": row["label"], "count": total, "uncertain": False,
                  "confidence": 1.0, "corrected": True}], False
     if row["action"] == "confirm":
@@ -263,7 +297,11 @@ def rebuild_window(conn: sqlite3.Connection, settings: Settings, device_id: int,
                        and parse_iso(o["end_at"]) >= g_start - gap]
         species = _species_counts(group)
         all_dets = [d for t in group for d in t.dets]
-        best = max((d for d in all_dets if not d.has_person), key=lambda d: d.conf, default=None)
+        # Prefer larger, confident, well-classified views. Never choose person media.
+        best = max((d for d in all_dets if not d.has_person),
+                   key=lambda d: d.conf * (.65 + .2*min(1., (d.bbox[2]*d.bbox[3])**.5/.2)
+                                           + .15*(0 if d.uncertain else d.species_score)),
+                   default=None)
         status = "pending" if any(s["species"] == "pending" for s in species) else "classified"
         if overlapping:
             enc_id = min(overlapping)
