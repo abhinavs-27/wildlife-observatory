@@ -107,12 +107,16 @@ class Runner:
         with tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
             self.client.download_to(media["url"], tmp)
             tmp.flush()
+            from .motion import plan, inspect_crop
+            crops = plan(Path(tmp.name), self.video_fps, self.video_max_frames)
             kept = []
             posters = []
             count = 0
             for idx, off, img in iter_video(Path(tmp.name), self.video_fps, self.video_max_frames):
                 count += 1
                 dets = self.models.detect(img)
+                if idx in crops:
+                    inspect_crop(img, crops[idx], dets, self.models.detect)
                 if dets:
                     posters.clear()
                     kept.append((idx, off, jpeg_bytes(img), dets))
@@ -126,7 +130,7 @@ class Runner:
         frames = [{"frame_id": id_map[idx], "detections": dets} for idx, _, _, dets in kept]
         return {"model": self.models.detector_info, "frames": frames,
                 "timings": {"detect_s": round(time.perf_counter() - t0, 3),
-                            "frames_sampled": count, "frames_kept": len(kept)}}
+                            "motion_crops": len(crops), "frames_sampled": count, "frames_kept": len(kept)}}
 
     # ------------------------------------------------------------------ classify
     def process_classify(self, job: dict) -> dict:
