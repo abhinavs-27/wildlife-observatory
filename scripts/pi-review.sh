@@ -76,7 +76,7 @@ for service in edge worker; do
   pkg=observatory_$service
   dest=$(docker exec "$container" python -c "import $pkg; print(next(iter($pkg.__path__)))")
   [[ "$dest" == /usr/local/lib/python*/site-packages/"$pkg" ]]
-  printf '  %s:\n    volumes:\n' "$service" >> "$cfg"
+  printf '  %s:\n    pull_policy: never\n    volumes:\n' "$service" >> "$cfg"
   if [[ $service == edge ]]; then modules="api db corrections tracking"; else modules="runner motion"; fi
   for mod in $modules; do
     curl -fsS --max-time 30 --retry 2 "$url/$service/src/$pkg/$mod.py" -o "$dir/$mod.py"
@@ -97,8 +97,8 @@ ln "$cfg" "$overlay"
 trap 'unlink "$overlay"' EXIT
 "${new[@]}" config -q
 # Load both patched applications offline against scratch data.
-"${new[@]}" run --rm -T --no-deps --pull never -e DATA_DIR=/tmp/test-edge edge python -c 'from observatory_edge.api import create_app; create_app()'
-"${new[@]}" run --rm -T --no-deps --pull never worker python -c 'import observatory_worker.motion,observatory_worker.runner; from observatory_worker.frames import iter_video'
+"${new[@]}" run --rm -T --no-deps -e DATA_DIR=/tmp/test-edge edge python -c 'from observatory_edge.api import create_app; create_app()'
+"${new[@]}" run --rm -T --no-deps worker python -c 'import observatory_worker.motion,observatory_worker.runner; from observatory_worker.frames import iter_video'
 docker exec "$edge" observatory backup
 idle
 rollback() {
