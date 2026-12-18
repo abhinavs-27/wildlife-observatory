@@ -37,7 +37,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
       <p className="muted" style={{ marginTop: 0 }}>
         {localTime(enc.start_at, { weekday: "long", year: "numeric" })}
         {enc.end_at !== enc.start_at ? ` to ${localTime(enc.end_at, { month: undefined, day: undefined })}` : ""} ·{" "}
-        {enc.device} · {enc.media.length} photo{enc.media.length === 1 ? "" : "s"} · {enc.tracks.length} track
+        {enc.device} · {enc.media.length} capture{enc.media.length === 1 ? "" : "s"} · {enc.tracks.length} track
         {enc.tracks.length === 1 ? "" : "s"}{" "}
         {enc.status === "pending" ? <span className="badge warn">Identifying</span> : null}
         {enc.status === "rejected" ? <span className="badge bad">Marked not an animal</span> : null}
@@ -45,11 +45,18 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
 
       <div className="detail">
         <div className="frames">
+          {enc.media.filter((m) => m.kind === "video" && !m.has_person).map((m) => (
+            <figure key={m.id} style={{ margin: "0 0 1rem" }}>
+              <video controls playsInline preload="none" style={{ width: "100%" }}
+                src={`/media/${m.id}/original`} aria-label="Original camera video" />
+              <figcaption className="muted">Original clip · tracks can include repeat appearances of the same animal.</figcaption>
+            </figure>
+          ))}
           {frames.length > 1 ? (
             <figure style={{ margin: 0 }}>
               <Replay frames={frames} alt={speciesLine(enc.species)} controls className="player" />
               <figcaption className="muted" style={{ fontSize: "0.85rem", paddingTop: 4 }}>
-                The whole visit, {frames.length} frames in order. Tap to pause.
+                {frames.length} selected frames in order. Tap to pause.
               </figcaption>
             </figure>
           ) : null}
@@ -143,7 +150,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
           <div className="panel">
             <h3>Correct this sighting</h3>
             <p className="muted" style={{ fontSize: "0.9rem" }}>
-              Corrections are saved alongside the model&apos;s prediction; nothing is overwritten.
+              Your review is saved alongside the original model prediction.
             </p>
             <CorrectionForm encounterId={enc.id} suggestions={labelOptions} />
             {enc.corrections.length ? (
