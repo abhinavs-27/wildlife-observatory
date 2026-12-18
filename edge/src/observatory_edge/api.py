@@ -56,6 +56,8 @@ class CorrectionReq(BaseModel):
     action: str
     label: str | None = None
     note: str | None = None
+    animal_count: int | None = Field(default=None, strict=True, ge=1, le=999)
+    estimated: bool = Field(default=False, strict=True)
 
 
 class AskReq(BaseModel):
@@ -325,7 +327,7 @@ def create_app(settings: Settings | None = None, start_background: bool = False)
     def api_correction(req: CorrectionReq, conn: Conn):
         try:
             cid = add_correction(conn, settings, req.target_type, req.target_id, req.action,
-                                 req.label, req.note)
+                                 req.label, req.note, animal_count=req.animal_count, estimated=req.estimated)
         except CorrectionError as e:
             raise HTTPException(422, str(e)) from e
         return {"id": cid}
