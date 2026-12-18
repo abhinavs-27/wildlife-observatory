@@ -6,6 +6,8 @@ import { useState } from "react";
 export default function CorrectionForm({ encounterId, suggestions }: { encounterId: number; suggestions: string[] }) {
   const router = useRouter();
   const [label, setLabel] = useState("");
+  const [count, setCount] = useState("");
+  const [estimated, setEstimated] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -16,19 +18,32 @@ export default function CorrectionForm({ encounterId, suggestions }: { encounter
     }
     setBusy(true);
     setMessage(null);
-    const res = await fetch("/api/corrections", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ target_type: "encounter", target_id: encounterId, action, label: label || null }),
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setMessage(`Couldn't save the correction (${res.status}).`);
-      return;
+    try {
+      const res = await fetch("/api/corrections", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          target_type: "encounter", target_id: encounterId, action,
+          ...(action === "relabel" ? {
+            label: label.trim(), animal_count: count ? Number(count) : null, estimated,
+          } : {}),
+        }),
+      });
+      if (!res.ok) {
+        setMessage(`Couldn't save the correction (${res.status}).`);
+        return;
+      }
+      setMessage(action === "relabel" ? (estimated ? "Estimate saved for review." : "Correction saved.")
+        : action === "confirm" ? "Prediction confirmed." : "Marked as not an animal.");
+      setLabel("");
+      setCount("");
+      setEstimated(true);
+      router.refresh();
+    } catch {
+      setMessage("Could not reach Wildwood. Refresh before trying again.");
+    } finally {
+      setBusy(false);
     }
-    setMessage(action === "relabel" ? `Relabelled as ${label}.` : action === "confirm" ? "Confirmed." : "Marked as not an animal.");
-    setLabel("");
-    router.refresh();
   }
 
   return (
@@ -54,8 +69,18 @@ export default function CorrectionForm({ encounterId, suggestions }: { encounter
             <option key={s} value={s} />
           ))}
         </datalist>
+      </div>
+      <label htmlFor="animal-count">Animal count</label>
+      <input id="animal-count" type="number" inputMode="numeric" min={1} max={999} step={1}
+        placeholder="Optional" value={count} onChange={(e) => setCount(e.target.value)} />
+      <p className="muted">This replaces the species list for the whole visit. For mixed species, review the clips first.</p>
+      <label>
+        <input type="checkbox" style={{ width: "auto" }} checked={estimated}
+          onChange={(e) => setEstimated(e.target.checked)} /> Estimate only · needs review
+      </label>
+      <div className="row">
         <button type="submit" disabled={busy}>
-          Relabel
+          {estimated ? "Save estimate" : "Save correction"}
         </button>
       </div>
       <div className="row">
