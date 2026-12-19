@@ -205,3 +205,20 @@ def test_classify_isolates_frame_fallback(monkeypatch):
     for call, det in zip(model.ensemble.combine.call_args_list, dets, strict=True):
         boxes = call.kwargs["detector_results"]["frame"]["detections"]
         assert [b["bbox"] for b in boxes] == [det["bbox"]]
+
+
+@pytest.mark.parametrize("available", [120, 96, 0])
+def test_short_camera_tail(monkeypatch, tmp_path, available):
+    import cv2
+    from unittest.mock import Mock
+    capture = Mock()
+    capture.get.side_effect = lambda k: 12 if k == cv2.CAP_PROP_FPS else 122
+    capture.grab.side_effect = [True] * available + [False]
+    capture.retrieve.return_value = (True, np.zeros((4, 4, 3), dtype=np.uint8))
+    monkeypatch.setattr(cv2, "VideoCapture", lambda path: capture)
+    if available == 120:
+        assert len(sample_video(tmp_path / "clip.mp4")) == 10
+    else:
+        with pytest.raises(ValueError, match="short video"):
+            sample_video(tmp_path / "clip.mp4")
+    capture.release.assert_called_once()

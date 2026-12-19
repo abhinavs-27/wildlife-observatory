@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import io
+import logging
 import math
 from pathlib import Path
 
 from PIL import Image
+
+
+MAX_MISSING_TAIL = 2
 
 
 def iter_video(path: Path, fps: float = 1.0, max_frames: int = 30):
@@ -43,6 +47,11 @@ def iter_video(path: Path, fps: float = 1.0, max_frames: int = 30):
         for idx, target in enumerate(targets):
             while cursor <= target:
                 if not cap.grab():
+                    # Some MP4s advertise a final sample past the decodable tail.
+                    if idx > 0 and total - cursor <= MAX_MISSING_TAIL and cursor >= .98 * total:
+                        logging.getLogger(__name__).warning(
+                            "Using %d samples, video ended at frame %d of %d", idx, cursor, total)
+                        return
                     raise ValueError(f"short video at frame {cursor} of {total}")
                 cursor += 1
             ok, frame = cap.retrieve()

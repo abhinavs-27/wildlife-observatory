@@ -17,7 +17,7 @@ from .config import Settings
 from .db import parse_iso, to_iso, utcnow
 from .runs import get_live_run
 
-TRACKER_NAME, TRACKER_VERSION = "geometric-iou", "1.2"
+TRACKER_NAME, TRACKER_VERSION = "geometric-iou", "1.3"
 
 
 @dataclass
@@ -226,18 +226,36 @@ def _group(tracks: list[Track], gap_s: float) -> list[list[Track]]:
 
 
 def _species_counts(group: list[Track]) -> list[dict]:
-    per_frame: dict[int, dict[str, set[int]]] = defaultdict(lambda: defaultdict(set))
-    for ti, tr in enumerate(group):
-        for d in tr.dets:
-            per_frame[d.frame_id][tr.species].add(ti)
-    counts: dict[str, int] = defaultdict(int)
-    for frame in per_frame.values():
-        for sp, ids in frame.items():
-            counts[sp] = max(counts[sp], len(ids))
-    unc = {tr.species for tr in group if tr.uncertain}
+    # Retain raw tracks for inspection. Generic votes on other frames
+    # do not establish another animal. Preserve simultaneous unresolved boxes.
+    generic = {"blank", "animal"}
+    per_frame = defaultdict(lambda: defaultdict(set))
+    unc = set()
     conf = defaultdict(list)
-    for tr in group:
-        conf[tr.species].append(tr.confidence)
+    for ti, tr in enumerate(group):
+        label = tr.species
+        if label not in generic:
+            conf[label].append(tr.confidence)
+            if tr.uncertain:
+                unc.add(label)
+        for d in tr.dets:
+            per_frame[d.frame_id][label].add(ti)
+
+    counts = defaultdict(int)
+    for frame in per_frame.values():
+        unresolved = len(frame.get("unknown", ()))
+        if set(frame) - generic or not conf:
+            unresolved += len(frame.get("animal", ()))
+        if unresolved:
+            counts["unknown"] = max(counts["unknown"], unresolved)
+        for sp, ids in frame.items():
+            if sp not in generic:
+                counts[sp] = max(counts[sp], len(ids))
+    if group and not counts:
+        counts["unknown"] = 1
+    if "unknown" in counts and "unknown" not in conf:
+        unc.add("unknown")
+        conf["unknown"] = [0.0]
     return sorted(
         ({"species": sp, "count": n, "uncertain": sp in unc,
           "confidence": round(sum(conf[sp])/len(conf[sp]), 4)} for sp, n in counts.items()),

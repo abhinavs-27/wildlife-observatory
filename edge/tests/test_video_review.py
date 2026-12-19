@@ -82,3 +82,14 @@ def test_confident_neighbor_cannot_steal_exact_match():
     moving.conf, still.conf, still.id = .99, .6, 4
     tracks = link_tracks([a, b, moving, still], 3)
     assert [t.dets for t in tracks] == [[a, still], [b, moving]]
+
+
+def test_generic_predictions_are_not_species():
+    tracks = [Track([d(i, .2)], name, .9, True)
+              for i, name in enumerate(["blank", "animal", "white-tailed deer"])]
+    assert [s["species"] for s in _species_counts(tracks)] == ["white-tailed deer"]
+    assert _species_counts(tracks[:2]) == [
+        dict(species="unknown", count=1, uncertain=True, confidence=0.0)]
+    tracks[1].dets[0].frame_id = tracks[2].dets[0].frame_id
+    assert {s["species"] for s in _species_counts(tracks)} == {"white-tailed deer", "unknown"}
+    assert tracks[0].species == "blank"
