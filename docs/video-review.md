@@ -26,3 +26,19 @@ The dashboard controls require a web rebuild with the matching edge API.
 The Pi overlay is a temporary deployment. A standard Compose recreation can
 drop it. Preserve .pi-serial.yml and all patch files until replacing the services
 with updated images built off the Pi. Test on real footage after deployment.
+
+## Separate animal predictions and review evidence
+
+For an existing Pi review deployment only, run `bash scripts/pi-evidence.sh`
+when the worker is idle. This adds .evidence.yml after .review.yml and
+recreates edge and worker. Keep all overlay files. Use
+`bash scripts/pi-evidence.sh rollback` before rolling back the review layer.
+The script requests a backup and checks imports and worker connectivity.
+It does not replay old media or change historical estimates. Real Pi timings
+and installation remain unverified until tested on hardware.
+
+Build the dashboard separately on the Mac. The encounter page links to
+classified frames and distinguishes tracks from counts. The canid shortcut
+prepares an estimate for manual saving. One model runs separately for each
+animal, which may take longer for crowded frames. No footage leaves the Pi
+for an external model.
