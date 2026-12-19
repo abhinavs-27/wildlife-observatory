@@ -42,3 +42,19 @@ classified frames and distinguishes tracks from counts. The canid shortcut
 prepares an estimate for manual saving. One model runs separately for each
 animal, which may take longer for crowded frames. No footage leaves the Pi
 for an external model.
+
+## Short video recovery
+
+On the Pi with the evidence overlay installed, run `bash scripts/pi-tail.sh`
+when idle. Keep .tail.yml and the new .tail-* directory. The installer
+requests a database backup, replaces only edge and worker, and checks
+the worker connection. It refreshes the uncorrected summary of encounter
+2 from stored tracks only if matched to the Dec 19 clip. It queues one
+silent retry of the Dec 17 failed clip if the original exists and no frames
+or active jobs exist. Original predictions and prior jobs remain available.
+For service rollback use `bash scripts/pi-tail.sh rollback` when idle.
+Rollback leaves database history and any retry intact.
+
+Sampling tolerates at most two missing final frames after decoding at least
+98% of the reported count and yielding a sample. Larger failures still raise.
+Hardware recovery requires verification on the actual clip.
