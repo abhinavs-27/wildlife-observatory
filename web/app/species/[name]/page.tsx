@@ -1,3 +1,4 @@
+import { animalCount, visitCount } from "@/lib/review";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ActivityClock from "@/components/ActivityClock";
@@ -58,6 +59,9 @@ export default async function SpeciesPage({ params }: { params: Promise<{ name: 
         </div>
       </section>
 
+      {d.encounters === 1 && d.animals > 1 && (
+        <p>{visitCount(d.encounters)} · {animalCount(d.animals, Boolean(d.any_uncertain))}</p>
+      )}
       {d.rolled_up ? (
         <p className="notice" style={{ marginTop: 16 }}>
           The model couldn&apos;t tell the exact species in these photos, so they&apos;re grouped as &ldquo;{name}&rdquo;. You can
@@ -136,7 +140,7 @@ export default async function SpeciesPage({ params }: { params: Promise<{ name: 
       <section className="section">
         <div className="section-head">
           <h2>Every visit</h2>
-          <span className="muted">{d.encounters} total</span>
+          <span className="muted">{visitCount(d.encounters)}</span>
         </div>
         <RecentGrid items={d.gallery} />
       </section>

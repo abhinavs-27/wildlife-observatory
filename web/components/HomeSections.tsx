@@ -1,3 +1,4 @@
+import { animalCount, visitCount } from "@/lib/review";
 import Link from "next/link";
 import type { EncounterSummary, ReplayFrame, SpeciesSummary } from "@/lib/api";
 import { localTime, pct } from "@/lib/format";
@@ -12,7 +13,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function shortName(e: EncounterSummary): string {
   const s = e.species[0];
   if (!s || s.species === "pending") return "Identifying…";
-  return s.uncertain ? `${cap(s.species)}?` : cap(s.species);
+  const count = s.count > 1 ? ` · ${animalCount(s.count, Boolean(s.corrected && s.uncertain))}` : "";
+  return `${cap(s.species)}${s.uncertain ? "?" : ""}${count}`;
 }
 
 export function LastNight({ visits, fallback, now }: { visits: EncounterSummary[]; fallback: EncounterSummary[]; now: Date }) {
@@ -25,12 +27,12 @@ export function LastNight({ visits, fallback, now }: { visits: EncounterSummary[
         <b>Last night</b>
         {empty ? (
           <span>
-            No visitors.
+            No visits.
             {fallback[0] ? <> Most recent: {localTime(fallback[0].start_at, { hour: undefined, minute: undefined })}</> : null}
           </span>
         ) : (
           <span>
-            {visits.length} visitor{visits.length === 1 ? "" : "s"}, dusk to dawn
+            {visitCount(visits.length)}, dusk to dawn
           </span>
         )}
         <em>☾ {moon.name.toLowerCase()}</em>
@@ -82,7 +84,7 @@ export function Facts({ species, visits, busiest, lastNight }: { species: number
       <div><dt>species so far</dt><dd>{species}</dd></div>
       <div><dt>visits</dt><dd>{visits}</dd></div>
       <div><dt>busiest hour</dt><dd>{busiest}</dd></div>
-      <div><dt>visitors last night</dt><dd>{lastNight}</dd></div>
+      <div><dt>visits last night</dt><dd>{lastNight}</dd></div>
     </dl>
   );
 }
@@ -107,7 +109,8 @@ export function Regulars({ species, active }: { species: SpeciesSummary[]; activ
             )}
             <b>{cap(s.species)}</b>
             <span>
-              {s.encounters} visit{s.encounters === 1 ? "" : "s"}
+              {visitCount(s.encounters)}
+              {s.encounters === 1 && s.animals > 1 && <><br />{animalCount(s.animals, Boolean(s.any_uncertain))}</>}
             </span>
           </Link>
         </li>

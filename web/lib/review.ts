@@ -17,3 +17,11 @@ export function reviewSummary(
   }
   return { peak, frame, needsReview: tracks.some(t => Boolean(t.is_uncertain)) };
 }
+
+export function visitCount(n: number) {
+  return n === 1 ? "1 visit" : `${n} visits`;
+}
+
+export function animalCount(n: number, estimated: boolean) {
+  return `${n} animal${n === 1 ? "" : "s"}${estimated ? " (estimate)" : ""}`;
+}

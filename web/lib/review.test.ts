@@ -14,3 +14,12 @@ test("fragmented tracks and repeated frames are not a head count", () => {
 test("empty evidence has no peak frame", () => {
   assert.deepEqual(reviewSummary([], []), { peak: 0, frame: null, needsReview: false });
 });
+
+import { visitCount, animalCount } from "./review.ts";
+
+test("one visit can contain three estimated animals", () => {
+  assert.equal(visitCount(1), "1 visit");
+  assert.equal(animalCount(3, true), "3 animals (estimate)");
+  assert.equal(animalCount(1, false), "1 animal");
+  assert.equal(visitCount(2), "2 visits");
+});
