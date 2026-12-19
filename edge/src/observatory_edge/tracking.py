@@ -17,7 +17,7 @@ from .config import Settings
 from .db import parse_iso, to_iso, utcnow
 from .runs import get_live_run
 
-TRACKER_NAME, TRACKER_VERSION = "geometric-iou", "1.1"
+TRACKER_NAME, TRACKER_VERSION = "geometric-iou", "1.2"
 
 
 @dataclass
@@ -79,11 +79,10 @@ def link_tracks(dets: list[Det], max_gap_s: float, iou_min: float = 0.3,
             order.append(d.frame_id)
         by_frame[d.frame_id].append(d)
     for fid in order:
-        used: set[int] = set()
-        for d in by_frame[fid]:
-            best, best_score = None, 0.0
+        pairs = []
+        for j, d in enumerate(by_frame[fid]):
             for i, tr in enumerate(tracks):
-                if i in used or tr.dets[-1].frame_id == fid:
+                if tr.dets[-1].frame_id == fid:
                     continue
                 if (d.t - tr.end).total_seconds() > max_gap_s:
                     continue
@@ -107,14 +106,19 @@ def link_tracks(dets: list[Det], max_gap_s: float, iou_min: float = 0.3,
                         if centroid_dist(last, projected) < .30:
                             near = max(0., 1 - centroid_dist(projected, d.bbox)/centroid_max)
                             score = .45*score + .55*near
-                if score > best_score:
-                    best, best_score = i, score
-            if best is None:
+                if score > 0:
+                    pairs.append((-score, j, i))
+
+        # Match strongest spatial evidence first, even for a faint detection.
+        matched, used = set(), set()
+        for _, j, i in sorted(pairs):
+            if i not in used and j not in matched:
+                tracks[i].dets.append(by_frame[fid][j])
+                matched.add(j)
+                used.add(i)
+        for j, d in enumerate(by_frame[fid]):
+            if j not in matched:
                 tracks.append(Track(dets=[d]))
-                used.add(len(tracks) - 1)
-            else:
-                tracks[best].dets.append(d)
-                used.add(best)
     return tracks
 
 

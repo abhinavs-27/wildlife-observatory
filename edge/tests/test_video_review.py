@@ -73,3 +73,12 @@ def test_rival_raw_label_needs_review():
     assert close_alternative('[{"label":"a","score":0.47},{"label":"b","score":0.45}]')
     assert not close_alternative('[{"label":"a","score":0.92},{"label":"b","score":0.02}]')
     assert not close_alternative('[]')
+
+
+def test_confident_neighbor_cannot_steal_exact_match():
+    a, b = d(1, .1), d(1, .22)
+    b.id = 3
+    moving, still = d(2, .15), d(2, .1)
+    moving.conf, still.conf, still.id = .99, .6, 4
+    tracks = link_tracks([a, b, moving, still], 3)
+    assert [t.dets for t in tracks] == [[a, still], [b, moving]]

@@ -77,43 +77,43 @@ class SpeciesNetModels:
 
         `dets` are [{detection_id, bbox, conf}] for one frame. Returns one entry per detection.
         """
+        # The ensemble can fall back to one prediction for the entire frame.
+        # Isolate crops so that fallback never labels a neighboring animal.
+        if not dets:
+            return []
+        rgb = img.convert("RGB")
+        return [self._classify_crop(rgb, det, country, admin1_region) for det in dets]
+
+    def _classify_crop(self, img: Image.Image, det: dict, country: str | None,
+                       admin1_region: str | None) -> dict:
         from speciesnet.geolocation import find_admin1_region
         from speciesnet.multiprocessing import build_classifier_result
         from speciesnet.utils import BBox
 
-        if not dets:
-            return []
-        img = img.convert("RGB")
         fp = "frame"
-        md_dets = [{"category": "1", "label": "animal", "conf": float(d["conf"]),
-                    "bbox": list(d["bbox"])} for d in dets]
-        order = sorted(range(len(md_dets)), key=lambda i: -md_dets[i]["conf"])
-        md_sorted = [md_dets[i] for i in order]
-        indices = list(range(len(md_sorted)))
-        crops = self.classifier.preprocess(img, bboxes=[BBox(*d["bbox"]) for d in md_sorted])
+        boxes = [{"category": "1", "label": "animal", "conf": float(det["conf"]),
+                  "bbox": list(det["bbox"])}]
+        crops = self.classifier.preprocess(img, bboxes=[BBox(*det["bbox"])])
         raw = self.classifier.predict(fp, crops, num_classes=5)
-        cls_result = build_classifier_result(raw, md_sorted, indices, False)
+        cls_result = build_classifier_result(raw, boxes, [0], False)
         geo = {"country": country,
                "admin1_region": find_admin1_region(country, admin1_region, None, None),
                "latitude": None, "longitude": None}
         preds = self.ensemble.combine(
             filepaths=[fp], classifier_results={fp: cls_result},
-            detector_results={fp: {"filepath": fp, "detections": md_sorted}},
+            detector_results={fp: {"filepath": fp, "detections": boxes}},
             geolocation_results={fp: geo}, max_classifications_per_detection=5)
         pred = preds[0]
         if "failures" in pred and pred.get("failures"):
             log.warning("ensemble reported failures: %s", pred["failures"])
         out_dets = pred.get("detections", [])
-        results = []
-        for pos, orig_i in enumerate(order):
-            d = out_dets[pos] if pos < len(out_dets) else {}
-            processed = d.get("processed_classification") or pred.get("prediction_info") or {}
-            raw_c = d.get("raw_classifications") or {}
-            label = processed.get("class") or pred.get("prediction")
-            score = processed.get("score", pred.get("prediction_score", 0.0))
-            source = processed.get("source", pred.get("prediction_source"))
-            topk = [{"label": c, "score": round(float(s), 4)} for c, s in
-                    zip(raw_c.get("classes", []), raw_c.get("scores", []))]
-            results.append({"detection_id": dets[orig_i]["detection_id"], "label": label,
-                            "score": round(float(score or 0), 4), "source": source, "raw": topk})
-        return results
+        d = out_dets[0] if out_dets else {}
+        processed = d.get("processed_classification") or pred.get("prediction_info") or {}
+        raw_c = d.get("raw_classifications") or {}
+        label = processed.get("class") or pred.get("prediction")
+        score = processed.get("score", pred.get("prediction_score", 0.0))
+        source = processed.get("source", pred.get("prediction_source"))
+        topk = [{"label": c, "score": round(float(s), 4)} for c, s in
+                zip(raw_c.get("classes", []), raw_c.get("scores", []))]
+        return {"detection_id": det["detection_id"], "label": label,
+                        "score": round(float(score or 0), 4), "source": source, "raw": topk}

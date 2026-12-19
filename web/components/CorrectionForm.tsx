@@ -70,6 +70,12 @@ export default function CorrectionForm({ encounterId, suggestions }: { encounter
           ))}
         </datalist>
       </div>
+      <button type="button" className="secondary" disabled={busy} onClick={() => {
+        setLabel("unconfirmed canid");
+        setEstimated(true);
+        setCount("");
+        setMessage("Fox or coyote unclear. Save the estimate to record an unconfirmed canid.");
+      }}>Unsure between fox and coyote?</button>
       <label htmlFor="animal-count">Animal count</label>
       <input id="animal-count" type="number" inputMode="numeric" min={1} max={999} step={1}
         placeholder="Optional" value={count} onChange={(e) => setCount(e.target.value)} />

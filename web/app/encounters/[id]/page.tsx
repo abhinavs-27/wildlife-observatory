@@ -1,3 +1,4 @@
+import { reviewSummary } from "@/lib/review";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CorrectionForm from "@/components/CorrectionForm";
@@ -23,7 +24,14 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
     return <Offline message={e instanceof EdgeUnavailable ? e.message : undefined} />;
   }
 
-  const animalDets = enc.media.flatMap((m) => m.detections.filter((d) => d.category === "animal"));
+  const visible = enc.media.filter(m => !m.has_person);
+  const visibleIds = new Set(visible.map(m => m.id));
+  frames = frames.filter(f => !f.has_person && visibleIds.has(f.media_id));
+  const animalDets = visible.flatMap(m => m.detections.filter(d =>
+    d.category === "animal" && d.correction?.action !== "reject"));
+  const review = reviewSummary(animalDets.filter(d => d.classification), enc.tracks);
+  const estimate = enc.species.some(s => s.corrected && s.uncertain);
+  const best = visible.find(m => m.frames.some(f => f.id === enc.best_frame_id));
   const labelOptions = Array.from(
     new Set(animalDets.flatMap((d) => d.classification?.raw_topk.map((t) => t.label.split(";").pop() || "") ?? [])),
   ).filter(Boolean);
@@ -43,6 +51,28 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
         {enc.status === "rejected" ? <span className="badge bad">Marked not an animal</span> : null}
       </p>
 
+      <section className="panel" style={{ marginBottom: 16 }}>
+        <h2>{estimate ? "Your estimate" : review.needsReview ? "Identification needs review" : "Sighting evidence"}</h2>
+        {estimate && <p>The heading shows a manual estimate. The original model results appear below.</p>}
+        {review.frame !== null && (
+          <p>
+            <a href={`#frame-${review.frame}`}>Most classified animal boxes in one frame · {review.peak}</a>
+            {best && <> · <a href={`#frame-${enc.best_frame_id}`}>Best view</a></>}
+          </p>
+        )}
+        <p className="muted">One animal can appear in several tracks. Frame scores describe individual crops.
+          A visit can include animals that never appear together.</p>
+        {visible.length < enc.media.length && <p>Captures containing people are hidden.</p>}
+        {enc.tracks.length > 0 && <details>
+          <summary>Review model tracks ({enc.tracks.length})</summary>
+          <ul className="topk">
+            {enc.tracks.map(t => <li key={t.id}>
+              <span>{t.species}{t.is_uncertain ? " · uncertain" : ""}</span>
+              <span>{t.n_detections} {t.n_detections === 1 ? "sample" : "samples"}</span>
+            </li>)}
+          </ul>
+        </details>}
+      </section>
       <div className="detail">
         <div className="frames">
           {enc.media.filter((m) => m.kind === "video" && !m.has_person).map((m) => (
@@ -60,14 +90,14 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
               </figcaption>
             </figure>
           ) : null}
-          {enc.media.map((m) =>
+          {visible.map((m) =>
             m.frames
               .filter((f) => m.detections.some((d) => d.frame_id === f.id) || m.frames.length === 1)
               .map((f) => {
                 const dets = m.detections.filter((d) => d.frame_id === f.id);
                 const top = dets.find((d) => d.category === "animal");
                 return (
-                  <figure key={f.id} style={{ margin: 0 }}>
+                  <figure id={`frame-${f.id}`} key={f.id} style={{ margin: 0 }}>
                     <Photo
                       frameId={f.id}
                       alt={`${m.original_name} frame ${f.idx}`}
@@ -84,7 +114,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
                       }))}
                     />
                     <figcaption className="muted" style={{ fontSize: "0.85rem", paddingTop: 4 }}>
-                      {m.original_name}
+                      Frame #{f.id} · {m.original_name}
                       {m.kind === "video" ? ` · frame at ${f.time_offset_s.toFixed(1)} s` : ""} · time from{" "}
                       {m.captured_at_source}
                       {m.has_person ? " · contains a person (kept private)" : ""}
@@ -97,10 +127,11 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
 
         <aside>
           <div className="panel">
-            <h3>What the models saw</h3>
+            <h3>Original predictions by frame</h3>
             {animalDets.length === 0 ? <p className="muted">No animal detections in this sighting.</p> : null}
             {animalDets.map((d) => (
               <div key={d.id} style={{ marginTop: 12 }}>
+                <a href={`#frame-${d.frame_id}`}>View frame #{d.frame_id}</a>
                 <div>
                   {d.classification?.common_name ? (
                     <Link href={`/species/${encodeURIComponent(d.classification.common_name)}`}>
@@ -113,7 +144,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
                     d.classification.is_uncertain ? (
                       <span className="badge warn">Uncertain</span>
                     ) : (
-                      <span className="badge ok">{pct(d.classification.score)}</span>
+                      <span className="badge">Crop score {pct(d.classification.score)}</span>
                     )
                   ) : (
                     <span className="badge">Pending</span>

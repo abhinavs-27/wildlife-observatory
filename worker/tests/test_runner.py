@@ -183,3 +183,25 @@ def test_video_stream_download():
     out = io.BytesIO()
     client.download_to("/video", out)
     assert out.getvalue() == data
+
+
+def test_classify_isolates_frame_fallback(monkeypatch):
+    from observatory_worker.models import SpeciesNetModels
+    import sys
+    from unittest.mock import Mock
+    for module in ("geolocation", "multiprocessing", "utils"):
+        monkeypatch.setitem(sys.modules, "speciesnet." + module, Mock())
+    model = object.__new__(SpeciesNetModels)
+    model.classifier = Mock()
+    model.ensemble = Mock()
+    model.ensemble.combine.side_effect = [
+        [{"prediction": "a", "prediction_score": .7}],
+        [{"prediction": "b", "prediction_score": .9}],
+    ]
+    dets = [dict(detection_id=i, bbox=[x, 0, .1, .1], conf=x) for i, x in [(9, .4), (2, .8)]]
+    results = model.classify(Image.new("RGB", (64, 64)), dets, "USA", "NJ")
+    assert [(r["detection_id"], r["label"], r["score"]) for r in results] == [
+        (9, "a", .7), (2, "b", .9)]
+    for call, det in zip(model.ensemble.combine.call_args_list, dets, strict=True):
+        boxes = call.kwargs["detector_results"]["frame"]["detections"]
+        assert [b["bbox"] for b in boxes] == [det["bbox"]]
