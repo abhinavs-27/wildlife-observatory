@@ -25,3 +25,23 @@ export function visitCount(n: number) {
 export function animalCount(n: number, estimated: boolean) {
   return `${n} animal${n === 1 ? "" : "s"}${estimated ? " (estimate)" : ""}`;
 }
+
+type Label = { species: string; count: number; uncertain: boolean; corrected?: boolean };
+export function visitName(labels: Label[]) {
+  return labels.map(s => {
+    const name = s.species === "pending" ? "Identifying…" :
+      s.species === "unknown" ? "Unidentified animal" :
+      s.uncertain && !s.corrected ? "Possible " + s.species :
+      s.species.charAt(0).toUpperCase() + s.species.slice(1);
+    return (s.count > 1 ? s.count + " × " : "") + name +
+      (s.uncertain && s.corrected ? " (estimate)" : "");
+  }).join(" · ") || "Animal";
+}
+
+// Transform the original image around the detection, clamping to the sensor edges.
+export function focusStyle([x,y,w,h]: [number,number,number,number]) {
+  const zoom = Math.max(1, Math.min(5, .6 / Math.max(w,h,.01)));
+  const anchor = (c: number) => zoom === 1 ? 50 :
+    Math.round(100 * Math.max(0, Math.min(1, (zoom*c-.5)/(zoom-1))));
+  return { transform: "scale(" + zoom + ")", transformOrigin: anchor(x+w/2)+"% "+anchor(y+h/2)+"%" };
+}

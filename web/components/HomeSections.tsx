@@ -1,8 +1,8 @@
-import { animalCount, visitCount } from "@/lib/review";
+import { animalCount, visitCount, visitName } from "@/lib/review";
 import Link from "next/link";
 import type { EncounterSummary, ReplayFrame, SpeciesSummary } from "@/lib/api";
 import { localTime, pct } from "@/lib/format";
-import { heroTitle, moonPhase } from "@/lib/night";
+
 import { portraitStyle } from "@/lib/portrait";
 import LitImage, { Portrait } from "./LitImage";
 import Replay from "./Replay";
@@ -10,83 +10,18 @@ import Replay from "./Replay";
 const frameSrc = (id: number | null) => (id == null ? null : `/frames/${id}/file`);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function shortName(e: EncounterSummary): string {
-  const s = e.species[0];
-  if (!s || s.species === "pending") return "Identifying…";
-  const count = s.count > 1 ? ` · ${animalCount(s.count, Boolean(s.corrected && s.uncertain))}` : "";
-  return `${cap(s.species)}${s.uncertain ? "?" : ""}${count}`;
-}
-
-export function LastNight({ visits, fallback, now }: { visits: EncounterSummary[]; fallback: EncounterSummary[]; now: Date }) {
-  const moon = moonPhase(now);
-  const empty = visits.length === 0;
-  const items = (empty ? fallback : [...visits].reverse()).slice(0, 4);
-  return (
-    <section className="film" aria-label="Last night" style={{ ["--n" as string]: Math.max(items.length, 1) }}>
-      <div className="night">
-        <b>Last night</b>
-        {empty ? (
-          <span>
-            No visits.
-            {fallback[0] ? <> Most recent: {localTime(fallback[0].start_at, { hour: undefined, minute: undefined })}</> : null}
-          </span>
-        ) : (
-          <span>
-            {visitCount(visits.length)}, dusk to dawn
-          </span>
-        )}
-        <em>☾ {moon.name.toLowerCase()}</em>
-      </div>
-      {items.map((e) => (
-        <Link key={e.id} href={`/encounters/${e.id}`} className="frame">
-          {e.best_frame_id != null ? <LitImage src={`/frames/${e.best_frame_id}/file`} alt={shortName(e)} /> : <div className="withheld">Photo withheld</div>}
-          <span className="when">{localTime(e.start_at, empty ? { hour: undefined, minute: undefined } : { month: undefined, day: undefined })}</span>
-          <em>{shortName(e)}</em>
-        </Link>
-      ))}
-    </section>
-  );
-}
-
 export function Hero({ e, frames = [] }: { e: EncounterSummary; frames?: ReplayFrame[] }) {
-  const s = e.species[0];
-  const title = heroTitle(e.species);
-  const when = localTime(e.start_at, { weekday: "long", month: undefined, day: undefined });
-  const sure = s && s.species !== "pending" && s.confidence ? ` · ${pct(s.confidence)} sure` : "";
-  return (
-    <section className="hero" aria-label="Latest visitor">
-      {e.best_frame_id != null || frames.some((f) => !f.has_person) ? (
-        <Replay frames={frames} alt={title} hidePeople fallbackFrameId={e.best_frame_id} fallbackBox={e.best_bbox} className="fill" />
-      ) : (
-        <div className="withheld">Photo withheld: a person is in the frame</div>
-      )}
-      <div className="shade" aria-hidden />
-      <span className="stamp">{localTime(e.start_at, { second: "2-digit" })} · {e.device}</span>
-      <div className="cap">
-        <div>
-          <h1>{title}</h1>
-          <p>
-            Visited {when}
-            {sure} · {e.media_count} photo{e.media_count === 1 ? "" : "s"}
-          </p>
-        </div>
-        <Link className="pill" href={`/encounters/${e.id}`}>
-          See the visit
-        </Link>
-      </div>
-    </section>
-  );
-}
-
-export function Facts({ species, visits, busiest, lastNight }: { species: number; visits: number; busiest: string; lastNight: number }) {
-  return (
-    <dl className="facts">
-      <div><dt>species so far</dt><dd>{species}</dd></div>
-      <div><dt>visits</dt><dd>{visits}</dd></div>
-      <div><dt>busiest hour</dt><dd>{busiest}</dd></div>
-      <div><dt>visits last night</dt><dd>{lastNight}</dd></div>
-    </dl>
-  );
+  const title = visitName(e.species);
+  const score = e.species.length === 1 && !e.species[0].corrected && !e.species[0].uncertain && e.species[0].confidence;
+  return <section className="hero" aria-label="Latest visit">
+    <Replay key={e.id} frames={frames} alt={title} hidePeople fallbackFrameId={e.best_frame_id} fallbackBox={e.best_bbox} className="fill" />
+    <div className="shade" aria-hidden />
+    <span className="stamp"><i/>Latest visit</span>
+    <div className="cap">
+      <div><h2>{title}</h2><p>{localTime(e.start_at)}{score ? " · Model score " + pct(score) : ""}</p></div>
+      <Link href={`/encounters/${e.id}`} className="open-visit" aria-label="Open latest visit"><svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 19 19 5M5 5h14v14"/></svg></Link>
+    </div>
+  </section>;
 }
 
 export function Regulars({ species, active }: { species: SpeciesSummary[]; active?: string }) {
@@ -107,10 +42,10 @@ export function Regulars({ species, active }: { species: SpeciesSummary[]; activ
                 {s.species.charAt(0).toUpperCase()}
               </i>
             )}
-            <b>{cap(s.species)}</b>
+            <b>{s.species==="unknown" ? "Unidentified" : cap(s.species)}{s.any_uncertain && s.species !== "unknown" ? " ?" : ""}</b>
             <span>
               {visitCount(s.encounters)}
-              {s.encounters === 1 && s.animals > 1 && <><br />{animalCount(s.animals, Boolean(s.any_uncertain))}</>}
+              {s.encounters === 1 && s.animals > 1 && <> · {animalCount(s.animals, Boolean(s.any_uncertain))}</>}
             </span>
           </Link>
         </li>
@@ -122,11 +57,11 @@ export function Regulars({ species, active }: { species: SpeciesSummary[]; activ
 export function RecentGrid({ items }: { items: EncounterSummary[] }) {
   return (
     <div className="bento">
-      {items.map((e, i) => (
-        <Link key={e.id} href={`/encounters/${e.id}`} className={`tile ${i === 0 ? "big" : ""}`}>
-          {e.best_frame_id != null ? <LitImage src={`/frames/${e.best_frame_id}/file`} alt={shortName(e)} /> : <div className="withheld">Photo withheld</div>}
+      {items.map((e) => (
+        <Link key={e.id} href={`/encounters/${e.id}`} className="tile">
+          <div className="thumb">{e.best_frame_id != null ? <LitImage src={`/frames/${e.best_frame_id}/file`} alt={visitName(e.species)} /> : <div className="withheld">Photo withheld</div>}</div>
           <div className="lab">
-            <b>{shortName(e)}</b>
+            <b>{visitName(e.species)}</b>
             <span>{localTime(e.start_at)}</span>
           </div>
         </Link>

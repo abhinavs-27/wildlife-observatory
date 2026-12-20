@@ -23,3 +23,17 @@ test("one visit can contain three estimated animals", () => {
   assert.equal(animalCount(1, false), "1 animal");
   assert.equal(visitCount(2), "2 visits");
 });
+
+import { focusStyle, visitName } from "./review.ts";
+
+test("review labels keep counts, estimates and unknowns distinct", () => {
+  assert.equal(visitName([{species:"fox", count:3, corrected:true, uncertain:true}]), "3 × Fox (estimate)");
+  assert.equal(visitName([{species:"unknown", count:1, uncertain:true}]), "Unidentified animal");
+  assert.equal(visitName([{species:"fox", count:1, uncertain:true}]), "Possible fox");
+});
+
+test("close-up stays inside the frame at both edges", () => {
+  assert.deepEqual(focusStyle([0,0,.02,.01]), { transform:"scale(5)", transformOrigin:"0% 0%" });
+  assert.deepEqual(focusStyle([.98,.98,.02,.02]), { transform:"scale(5)", transformOrigin:"100% 100%" });
+  assert.equal(focusStyle([.2,.2,.6,.6]).transform,"scale(1)");
+});

@@ -72,8 +72,8 @@ export default async function Gallery({ searchParams }: { searchParams: Search }
           const preview = m.frame_id != null ? `/frames/${m.frame_id}/file` :
             m.kind === "image" && !m.purged_at ? original : null;
           return <figure key={m.id}>
-            {preview ? <a href={m.purged_at || m.kind === "video" ? preview : original}>
-              <div className="gallery-img"><LitImage src={preview} alt={m.original_name} /></div>
+            {preview ? <a href={m.purged_at ? preview : original}>
+              <div className="gallery-img">{m.kind==="video" && !m.purged_at && <span className="video-tag">▶ Video</span>}<LitImage src={preview} alt={m.original_name} /></div>
             </a> : <div className="empty-photo">{m.purged_at ? "Original removed" : "No preview"}</div>}
             <figcaption className="capture-caption">
               <strong>{caption(m)}</strong>

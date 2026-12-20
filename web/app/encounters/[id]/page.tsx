@@ -1,4 +1,5 @@
-import { reviewSummary } from "@/lib/review";
+import CloseUp from "@/components/CloseUp";
+import { reviewSummary, visitName } from "@/lib/review";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CorrectionForm from "@/components/CorrectionForm";
@@ -6,7 +7,7 @@ import Offline from "@/components/Offline";
 import Photo from "@/components/Photo";
 import Replay from "@/components/Replay";
 import { edge, EdgeUnavailable, type EncounterDetail, type ReplayFrame } from "@/lib/api";
-import { localTime, pct, speciesLine } from "@/lib/format";
+import { localTime, pct } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,12 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
   const review = reviewSummary(animalDets.filter(d => d.classification), enc.tracks);
   const estimate = enc.species.some(s => s.corrected && s.uncertain);
   const best = visible.find(m => m.frames.some(f => f.id === enc.best_frame_id));
+  const targets = animalDets.slice().sort((a,b) =>
+    Number(b.id === enc.best_detection_id) - Number(a.id === enc.best_detection_id) || b.confidence-a.confidence
+  ).map(d => {
+    const frame = visible.flatMap(m => m.frames).find(f => f.id === d.frame_id);
+    return { id:d.id, frame:d.frame_id, box:d.bbox, time:frame?.time_offset_s ? frame.time_offset_s.toFixed(1)+" s" : "Frame #"+d.frame_id };
+  });
   const labelOptions = Array.from(
     new Set(animalDets.flatMap((d) => d.classification?.raw_topk.map((t) => t.label.split(";").pop() || "") ?? [])),
   ).filter(Boolean);
@@ -39,9 +46,9 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <p>
-        <Link href="/">All sightings</Link>
+        <Link href="/">← Journal</Link> · <a href="#review">Review sighting</a>
       </p>
-      <h1 className="title-cap" style={{ marginBottom: 6 }}>{speciesLine(enc.species)}</h1>
+      <h1 className="title-cap" style={{ marginBottom: 6 }}>{visitName(enc.species)}</h1>
       <p className="muted" style={{ marginTop: 0 }}>
         {localTime(enc.start_at, { weekday: "long", year: "numeric" })}
         {enc.end_at !== enc.start_at ? ` to ${localTime(enc.end_at, { month: undefined, day: undefined })}` : ""} ·{" "}
@@ -51,40 +58,19 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
         {enc.status === "rejected" ? <span className="badge bad">Marked not an animal</span> : null}
       </p>
 
-      <section className="panel" style={{ marginBottom: 16 }}>
-        <h2>{estimate ? "Your estimate" : review.needsReview ? "Identification needs review" : "Sighting evidence"}</h2>
-        {estimate && <p>The heading shows a manual estimate. The original model results appear below.</p>}
-        {review.frame !== null && (
-          <p>
-            <a href={`#frame-${review.frame}`}>Most classified animal boxes in one frame · {review.peak}</a>
-            {best && <> · <a href={`#frame-${enc.best_frame_id}`}>Best view</a></>}
-          </p>
-        )}
-        <p className="muted">One animal can appear in several tracks. Frame scores describe individual crops.
-          A visit can include animals that never appear together.</p>
-        {visible.length < enc.media.length && <p>Captures containing people are hidden.</p>}
-        {enc.tracks.length > 0 && <details>
-          <summary>Review model tracks ({enc.tracks.length})</summary>
-          <ul className="topk">
-            {enc.tracks.map(t => <li key={t.id}>
-              <span>{t.species}{t.is_uncertain ? " · uncertain" : ""}</span>
-              <span>{t.n_detections} {t.n_detections === 1 ? "sample" : "samples"}</span>
-            </li>)}
-          </ul>
-        </details>}
-      </section>
       <div className="detail">
         <div className="frames">
+          <CloseUp key={enc.id} targets={targets} />
           {enc.media.filter((m) => m.kind === "video" && !m.has_person).map((m) => (
             <figure key={m.id} style={{ margin: "0 0 1rem" }}>
-              <video controls playsInline preload="none" style={{ width: "100%" }}
+              <video controls playsInline preload="none" poster={m.frames.length ? `/frames/${m.frames.find(f=>f.id===enc.best_frame_id)?.id ?? m.frames[0].id}/file` : undefined} style={{ width: "100%" }}
                 src={`/media/${m.id}/original`} aria-label="Original camera video" />
-              <figcaption className="muted">Original clip · tracks can include repeat appearances of the same animal.</figcaption>
+              <figcaption className="muted"><a href={`/media/${m.id}/original`} download>Download original video</a></figcaption>
             </figure>
           ))}
           {frames.length > 1 ? (
             <figure style={{ margin: 0 }}>
-              <Replay frames={frames} alt={speciesLine(enc.species)} controls className="player" />
+              <Replay frames={frames} alt={visitName(enc.species)} controls className="player" />
               <figcaption className="muted" style={{ fontSize: "0.85rem", paddingTop: 4 }}>
                 {frames.length} selected frames in order. Tap to pause.
               </figcaption>
@@ -126,6 +112,28 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
         </div>
 
         <aside>
+      <section className="panel evidence" style={{ marginBottom: 16 }}>
+        <h2>{estimate ? "Your estimate" : review.needsReview ? "Identification needs review" : "Sighting evidence"}</h2>
+        {estimate && <p>The heading shows a manual estimate. The original model results appear below.</p>}
+        {review.frame !== null && (
+          <p>
+            <a href={`#frame-${review.frame}`}>Most detections together · {review.peak}</a>
+            {best && <> · <a href={`#frame-${enc.best_frame_id}`}>Best view</a></>}
+          </p>
+        )}
+        <p className="muted">One animal can appear in multiple tracks.</p>
+        {visible.length < enc.media.length && <p>Captures containing people are hidden.</p>}
+        {enc.tracks.length > 0 && <details>
+          <summary>Review model tracks ({enc.tracks.length})</summary>
+          <ul className="topk">
+            {enc.tracks.map(t => <li key={t.id}>
+              <span>{t.species}{t.is_uncertain ? " · uncertain" : ""}</span>
+              <span>{t.n_detections} {t.n_detections === 1 ? "sample" : "samples"}</span>
+            </li>)}
+          </ul>
+        </details>}
+      </section>
+
           <div className="panel">
             <h3>Original predictions by frame</h3>
             {animalDets.length === 0 ? <p className="muted">No animal detections in this sighting.</p> : null}
@@ -179,7 +187,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
           </div>
 
           <div className="panel">
-            <h3>Correct this sighting</h3>
+            <h3 id="review">Correct this sighting</h3>
             <p className="muted" style={{ fontSize: "0.9rem" }}>
               Your review is saved alongside the original model prediction.
             </p>

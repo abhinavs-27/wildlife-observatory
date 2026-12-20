@@ -1,15 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/barlow-condensed/latin-500.css";
-import "@fontsource/barlow-condensed/latin-600.css";
-import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/atkinson-hyperlegible/latin-400.css";
 import "@fontsource/atkinson-hyperlegible/latin-700.css";
 import Link from "next/link";
 import StatusPill from "@/components/StatusPill";
+import Navigation from "@/components/Navigation";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Wildlife Observatory",
+  title: "Wildwood · Wildlife Observatory",
   description: "Backyard camera-trap sightings, identified with MegaDetector and SpeciesNet.",
 };
 
@@ -22,16 +20,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="shell">
           <header className="topbar">
             <Link href="/" className="brand">
-              Wildlife Observatory<small>backyard, NJ</small>
+              <svg aria-hidden width="39" height="39" viewBox="0 0 48 48">
+                <circle cx="32" cy="12" r="8" fill="#df824a" />
+                <path fill="currentColor" d="M17 3 8 19l5-2-9 13 6-2-9 12h32l-9-12 6 2-9-13 5 2z"/>
+                <path fill="#729178" d="M34 16l-7 12 4-1-8 13h23l-9-13 4 1z"/>
+              </svg>Wildwood
             </Link>
-            <nav className="nav" aria-label="Main">
-              <Link href="/">Sightings</Link>
-              <Link href="/gallery">Photos</Link>
-              <Link href="/activity">Activity</Link>
-              <Link href="/digest">This week</Link>
-              <Link href="/ask">Ask</Link>
-              <Link href="/status">System</Link>
-            </nav>
+            <Navigation />
             <StatusPill />
           </header>
           <main>{children}</main>

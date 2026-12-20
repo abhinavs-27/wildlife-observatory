@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Facts, Hero, LastNight, Regulars, RecentGrid } from "@/components/HomeSections";
+import Woodland from "@/components/Woodland";
+import { Hero, Regulars, RecentGrid } from "@/components/HomeSections";
 import Highlights from "@/components/Highlights";
 import Offline from "@/components/Offline";
 import { edge, EdgeUnavailable, qs, type Activity, type EncounterSummary, type Insight, type Milestone, type ReplayFrame, type SpeciesSummary } from "@/lib/api";
 import { TZ } from "@/lib/format";
-import { lastNightWindow } from "@/lib/night";
+import { lastNightWindow, moonPhase } from "@/lib/night";
 
 export const dynamic = "force-dynamic";
 
@@ -40,70 +41,57 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
   const filtered = Boolean(species || uncertain);
   const peak = [...act.by_hour].sort((a, b) => b.count - a.count)[0];
 
-  if (!filtered && encounters.length === 0) {
-    return (
-      <div className="notice">
-        <h2>No visitors yet</h2>
-        <p>
-          Once the camera uploads a photo with an animal in it, it shows up here within a minute. To try it now, import
-          some photos: <code>uv run observatory import &lt;folder&gt;</code>.
-        </p>
-      </div>
-    );
-  }
-
-  const [latest, ...rest] = encounters;
-  const frames = latest ? await edge<ReplayFrame[]>(`/api/encounters/${latest.id}/frames`).catch(() => []) : [];
-
+  const latest = encounters[0];
+  const frames = !filtered && latest ? await edge<ReplayFrame[]>(`/api/encounters/${latest.id}/frames`).catch(() => []) : [];
+  const today = now.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", timeZone:TZ });
   return (
     <>
-      {!filtered ? (
-        <>
-          <LastNight visits={lastNight} fallback={encounters.slice(0, 3)} now={now} />
-          <Hero e={latest} frames={frames} />
-          <Facts
-            species={summary.length}
-            visits={act.total}
-            busiest={peak && peak.count > 0 ? hourLabel(peak.hour) : "–"}
-            lastNight={lastNight.length}
-          />
-        </>
-      ) : null}
-
-      {!filtered ? (
+      <section className="mast">
+        <Woodland />
+        <div>
+          <span className="kicker">New Jersey · Backyard observatory</span>
+          <h1>Field journal</h1>
+          <p>{today} <span>·</span> {moonPhase(now).name}</p>
+        </div>
+      </section>
+      {!filtered && <div className="overview">
+        {latest ? <Hero e={latest} frames={frames} /> :
+          <div className="notice"><h2>Waiting for the first visit</h2>
+            <p>Animal sightings will appear here after the camera uploads a capture and detection finishes.</p>
+            <Link href="/status">Check system</Link></div>}
+        <section className="guide">
+          <div className="section-head"><h2>Field guide</h2><Link href="/activity">{act.total} {act.total===1?"visit":"visits"} →</Link></div>
+          <Regulars species={summary} />
+          {!summary.length && <p>Species will appear here as visits are identified.</p>}
+          <div className="nightline">
+            <details><summary>Last night · {lastNight.length === 50 ? "50+" : lastNight.length} {lastNight.length===1?"visit":"visits"}</summary>
+              {lastNight.length===0 && <p>No visits recorded between 6 pm and 7 am.</p>}
+              <RecentGrid items={lastNight} /></details>
+            <Link href="/activity">Peak hour · {peak?.count ? hourLabel(peak.hour) : "–"}</Link>
+          </div>
+        </section>
+      </div>}
+      <section className="section" aria-labelledby="recent-h">
+        <div className="section-head">
+          <h2 id="recent-h">{filtered ? species ? "Visits · " + species : "Needs review" : "Recent visits"}</h2>
+          <div className="view-options">
+            {filtered ? <Link href="/">Clear filter ×</Link> : <Link href="/?uncertain=true">Needs review</Link>}
+            <Link href="/gallery">Gallery →</Link>
+          </div>
+        </div>
+        {!encounters.length ? <div className="notice">No visits match this view.</div> :
+          <RecentGrid items={filtered ? encounters : encounters.slice(0, 6)} />}
+        {!filtered && encounters.length > 6 && <details><summary>Earlier visits</summary><RecentGrid items={encounters.slice(6)} /></details>}
+      </section>
+      {!filtered && (milestones.length > 0 || insights.length > 0) && (
         <section className="section" aria-labelledby="hl-h">
           <div className="section-head">
-            <h2 id="hl-h">What we&apos;ve noticed</h2>
-            <span className="muted">
-              <Link href="/digest">This week&apos;s summary</Link>
-            </span>
+            <h2 id="hl-h">Field notes</h2>
+            <Link href="/digest">Weekly summary →</Link>
           </div>
           <Highlights milestones={milestones} insights={insights} limit={6} />
         </section>
-      ) : null}
-
-      <section className="section" aria-labelledby="regulars-h">
-        <div className="section-head">
-          <h2 id="regulars-h">The regulars</h2>
-          <span className="muted">{filtered ? <Link href="/">Show everyone</Link> : "Tap one for its field guide"}</span>
-        </div>
-        <Regulars species={summary} active={species} />
-      </section>
-
-      <section className="section" aria-labelledby="recent-h">
-        <div className="section-head">
-          <h2 id="recent-h">{filtered ? `Every ${species ?? "uncertain"} visit` : "Recent visits"}</h2>
-          <span className="muted">
-            {filtered ? `${encounters.length} visits` : <Link href="/gallery">All photos</Link>} ·{" "}
-            <Link href="/?uncertain=true">Needs a second look</Link>
-          </span>
-        </div>
-        {encounters.length === 0 ? (
-          <div className="notice">No visits match this filter.</div>
-        ) : (
-          <RecentGrid items={(filtered ? encounters : rest).slice(0, 13)} />
-        )}
-      </section>
+      )}
     </>
   );
 }

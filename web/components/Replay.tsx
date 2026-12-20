@@ -22,7 +22,7 @@ const STEP_MS = 900;
 export default function Replay({ frames, alt, controls = false, hidePeople = false, className = "", fallbackFrameId, fallbackBox }: Props) {
   const list = useMemo(() => {
     const f = hidePeople ? frames.filter((x) => !x.has_person) : frames;
-    if (f.length) return f.slice(0, controls ? 60 : 8);
+    if (f.length || (hidePeople && frames.length)) return f.slice(0, controls ? 60 : 8);
     return fallbackFrameId != null
       ? [{ frame_id: fallbackFrameId, media_id: 0, t: 0, has_person: false, boxes: fallbackBox ? [{ bbox: fallbackBox, category: "animal", confidence: 1 }] : [] }]
       : [];
@@ -30,6 +30,9 @@ export default function Replay({ frames, alt, controls = false, hidePeople = fal
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const [manual, setManual] = useState(false);
+  const stopped = paused || (reduced && !manual);
+  function toggle() { setPaused(!stopped); setManual(true); }
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -40,10 +43,10 @@ export default function Replay({ frames, alt, controls = false, hidePeople = fal
   }, []);
 
   useEffect(() => {
-    if (list.length < 2 || paused || reduced) return;
+    if (list.length < 2 || stopped) return;
     const t = setInterval(() => setI((x) => (x + 1) % list.length), STEP_MS);
     return () => clearInterval(t);
-  }, [list.length, paused, reduced]);
+  }, [list.length, stopped]);
 
   if (!list.length) return <div className={`replay ${className}`}><div className="withheld">No photo to show</div></div>;
   const current = list[Math.min(i, list.length - 1)];
@@ -52,9 +55,7 @@ export default function Replay({ frames, alt, controls = false, hidePeople = fal
   return (
     <div
       className={`replay ${className} ${list.length === 1 ? "single" : ""}`}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onClick={() => setPaused((p) => !p)}
+      onClick={toggle}
     >
       {list.map((f, idx) => (
         <div key={f.frame_id} className={`replay-frame ${idx === i ? "on" : ""}`} aria-hidden={idx !== i}>
@@ -70,6 +71,8 @@ export default function Replay({ frames, alt, controls = false, hidePeople = fal
             ))}
         </div>
       ))}
+      {list.length > 1 && !controls && <button aria-label={stopped ? "Play replay" : "Pause replay"} className="toggle-replay"
+        onClick={e => {e.stopPropagation(); toggle();}}>{stopped ? "▶" : "Ⅱ"}</button>}
       {list.length > 1 && !controls ? (
         <span className="replay-dots" aria-hidden>
           {list.map((f, idx) => (
@@ -79,8 +82,8 @@ export default function Replay({ frames, alt, controls = false, hidePeople = fal
       ) : null}
       {controls && list.length > 1 ? (
         <div className="scrubber" onClick={(e) => e.stopPropagation()}>
-          <button type="button" className="secondary" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play" : "Pause"}>
-            {paused || reduced ? "Play" : "Pause"}
+          <button type="button" className="secondary" onClick={toggle} aria-label={stopped ? "Play" : "Pause"}>
+            {stopped ? "Play" : "Pause"}
           </button>
           <input
             type="range"
