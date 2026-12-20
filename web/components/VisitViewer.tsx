@@ -1,5 +1,6 @@
 "use client";
 
+import AnimalPlayer from "./AnimalPlayer";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { displayName, focusStyle, visitMedia } from "@/lib/review";
@@ -28,7 +29,7 @@ export default function VisitViewer({encounter:e,media:{shots,clips},suggestions
   const [zoom,setZoom] = useState(false);
   const [clip,play] = useState<number|null>(null);
   const [editing,setEditing]=useState(false);
-  const [failed,setFailed] = useState(false);
+
   const dialog=useRef<HTMLDialogElement>(null);
   const video=useRef<HTMLVideoElement>(null);
   const shot=shots[index] ?? shots[0];
@@ -36,30 +37,23 @@ export default function VisitViewer({encounter:e,media:{shots,clips},suggestions
   const primary=clips.includes(shot?.media) ? shot.media : clips[0];
   const poster=shot && "/frames/"+shot.id+"/file";
   const single=e.species.length===1 ? e.species[0] : undefined;
-  function openClip(id:number) {setFailed(false);play(id);}
+  function openClip(id:number) {play(id);}
   return <article className="visit">
-    <div className="screen">
-      {clip!=null ? <>
-        <video ref={video} key={clip} autoPlay controls playsInline src={"/media/"+clip+"/original"}
-          onError={()=>setFailed(true)} aria-label="Camera video" />
-        {failed && <div className="cannot">This clip couldn’t play. Try the photos or download the video.</div>}
-      </> : poster ? <>
-        <div className="still" style={zoom && shot.box ? focusStyle(shot.box) : undefined}>
+    {clip!=null ? <AnimalPlayer key={clip} video={video} shots={shots} selected={index} clip={clip}
+      back={()=>play(null)} next={clips.length>1?()=>openClip(clips[(clips.indexOf(clip)+1)%clips.length]):undefined}/>
+      : <div className="screen">
+      {poster ? <>        <div className="still" style={zoom && shot.box ? focusStyle(shot.box) : undefined}>
           <LitImage key={poster} src={poster} alt={name} loading="eager"/>
         </div>
-        {primary!=null && !zoom && <button className="watch" aria-label="Play video" onClick={()=>openClip(primary)}>
+        {primary!=null && <button className={zoom?"watch corner":"watch"} aria-label="Play video" onClick={()=>openClip(primary)}>
           <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3v18l15-9Z"/></svg>
         </button>}
         {shot.box && <button className="magnify" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>
           <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M6 10h8"/>{!zoom && <path d="M10 6v8"/>}</svg>
           {zoom?"Full view":"Zoom in"}</button>}
       </> : primary!=null ? <button onClick={()=>openClip(primary)}>Play clip</button> : <span>No public photo available</span>}
-    </div>
-    {clip!=null ? <div className="clipbar">
-      <button className="secondary" onClick={()=>play(null)}>← Photos</button>
-      {clips.length>1 && <button onClick={()=>openClip(clips[(clips.indexOf(clip)+1)%clips.length])}>Next clip</button>}
-      <a download href={"/media/"+clip+"/original"}>Download</a>
-    </div> : shots.length>1 && <div className="film" role="group" aria-label="Choose a photo">
+    </div>}
+    {clip==null && shots.length>1 && <div className="film" role="group" aria-label="Choose a photo">
       {shots.map((s,i)=><button key={s.id} aria-pressed={index===i} aria-label={"Photo "+(i+1)+" at "+s.seconds.toFixed(1)+" seconds"} onClick={()=>{select(i);setZoom(false)}}>
         {/* Native lazy loading keeps long strips from downloading every full-size frame. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -65,9 +65,11 @@ export function visitMedia(media: Source[], best: number|null) {
   const clips = visible.filter(m=>m.kind==="video").sort((a,b)=>
     Number(b.frames.some(f=>f.id===best))-Number(a.frames.some(f=>f.id===best))).map(m=>m.id);
   const shots = visible.flatMap(m=>m.frames.map(f=>{
-    const box=m.detections.filter(d=>d.category==="animal" && d.frame_id===f.id && d.correction?.action!=="reject")
-      .sort((a,b)=>b.confidence-a.confidence)[0]?.bbox;
-    return {id:f.id,media:m.id,seconds:f.time_offset_s,box};
+    const animals=m.detections.filter(d=>d.category==="animal" && d.frame_id===f.id && d.correction?.action!=="reject")
+      .sort((a,b)=>b.confidence-a.confidence);
+    const box=animals[0]?.bbox;
+    const boxes=animals.filter(d=>d.classification || d.confidence>=.5).map(d=>d.bbox);
+    return {id:f.id,media:m.id,seconds:f.time_offset_s,box,boxes:boxes.length ? boxes : undefined};
   })).sort((a,b)=>Number(b.id===best)-Number(a.id===best));
   return {shots,clips};
 }

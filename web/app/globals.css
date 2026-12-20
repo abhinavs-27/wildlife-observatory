@@ -515,3 +515,27 @@ body:has(dialog[open]) {overflow:hidden}
  .gallery-more+div {margin-top:10px}
  .filters .chip {padding:9px 10px;font-size:14px}
 }
+
+/* Keep the playback controls outside the crop. */
+.cinema .screen {cursor:pointer}
+.cinema video {transform-origin:0 0}
+.cinema video.bright {filter:brightness(1.62) contrast(1.12)}
+.watch.corner {bottom:8px;left:8px;width:44px;height:44px}
+.transport,.tools,.moments {display:flex;align-items:center;gap:6px}
+.transport {background:#112b22;color:white;padding:3px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.transport input {flex:1;min-width:0;height:42px;accent-color:#ffa869;cursor:pointer}
+.transport button {background:none;border:0;width:42px;padding:0;display:grid;place-items:center}
+.tools,.moments {padding:10px 12px 0}
+.tools button,.moments button {font-size:14px;border-radius:12px;padding:6px 9px;background:var(--surface-2);color:var(--ink);border:0}
+.tools button {flex:1;padding:6px 2px}
+.tools button[aria-pressed=true] {background:var(--moss);color:white}
+.moments {overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+.moments button {flex:none;border:1px solid var(--rule);background:transparent;font-variant-numeric:tabular-nums}
+.moments button:first-child {background:#ffeaca;border-color:transparent}
+.cinema.expanded {position:fixed;inset:0;z-index:40;background:var(--surface);display:flex;flex-direction:column;justify-content:safe center;overflow:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body:has(.cinema.expanded) {overflow:hidden}
+.cinema.expanded>* {flex:none}
+.cinema.expanded .screen {width:min(100%,calc((100dvh - 240px)*16/9));margin:0 auto;min-width:55%}
+@media(orientation:landscape) and (max-height:540px) {
+ .cinema.expanded .screen {height:calc(100dvh - 50px);width:auto;min-width:0}
+}
