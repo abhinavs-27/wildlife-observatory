@@ -21,7 +21,7 @@ export default function AskPage() {
   const [error, setError] = useState<string | null>(null);
 
   async function ask(question: string) {
-    setQ(question);
+    setQ(question); setResult(null);
     setBusy(true);
     setError(null);
     try {
@@ -41,10 +41,9 @@ export default function AskPage() {
 
   return (
     <>
-      <h1 style={{ marginBottom: 6 }}>Ask the observatory</h1>
+      <h1 style={{ marginBottom: 6 }}>Ask Wildwood</h1>
       <p className="muted" style={{ marginTop: 0, maxWidth: "62ch" }}>
-        Answers come straight from the sightings database and link to the photos behind them. If a question isn&apos;t
-        supported yet, it says so instead of guessing.
+        Choose a question or type your own to search your sightings.
       </p>
       <form
         className="ask-form"
@@ -60,7 +59,7 @@ export default function AskPage() {
       </form>
       <div className="suggest">
         {EXAMPLES.map((ex) => (
-          <button key={ex} type="button" onClick={() => void ask(ex)}>
+          <button key={ex} disabled={busy} type="button" onClick={() => void ask(ex)}>
             {ex}
           </button>
         ))}

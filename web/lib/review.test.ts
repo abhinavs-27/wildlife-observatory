@@ -37,3 +37,17 @@ test("close-up stays inside the frame at both edges", () => {
   assert.deepEqual(focusStyle([.98,.98,.02,.02]), { transform:"scale(5)", transformOrigin:"100% 100%" });
   assert.equal(focusStyle([.2,.2,.6,.6]).transform,"scale(1)");
 });
+
+import { visitMedia, displayName } from "./review.ts";
+test("the viewer only offers playable public clips and ranks the chosen frame first", () => {
+  const m = (id:number, has_person:boolean) => ({id, has_person,kind:"video" as const,frames:[{id, time_offset_s:0}], detections:[]});
+  const result = visitMedia([m(1,true),m(2,false),m(3,false)],3);
+  assert.deepEqual(result.clips,[3,2]);
+  assert.deepEqual(result.shots.map(x=>x.id),[3,2]);
+  assert.deepEqual(visitMedia([m(1,true)],1).shots,[]);
+});
+test("show the animal count in the name without counting visits",()=>{
+  assert.equal(displayName([{species:"fox",count:3,uncertain:true}]),"3 foxes");
+  assert.equal(displayName([{species:"white-tailed deer",count:2,uncertain:false}]),"2 white-tailed deer");
+  assert.equal(displayName([{species:"unknown",count:1,uncertain:true}]),"Unidentified animal");
+});

@@ -17,13 +17,13 @@ export default async function DigestIndex() {
     <>
       <h1 style={{ marginBottom: 4 }}>This week in the yard</h1>
       <p className="muted" style={{ marginTop: 0 }}>
-        So far this week (since Monday). Every Monday at 8 am the full week is sent as a push to you and the family channel.
+        Visits recorded since Monday.
       </p>
       <DigestView d={current} />
       <section className="section">
         <h2>Past weeks</h2>
         {past.length === 0 ? (
-          <p className="muted">The first weekly summary goes out next Monday morning.</p>
+          <p className="muted">No earlier weeks yet.</p>
         ) : (
           <ul className="digest-list">
             {past.map((p) => (

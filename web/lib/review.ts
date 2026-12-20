@@ -45,3 +45,29 @@ export function focusStyle([x,y,w,h]: [number,number,number,number]) {
     Math.round(100 * Math.max(0, Math.min(1, (zoom*c-.5)/(zoom-1))));
   return { transform: "scale(" + zoom + ")", transformOrigin: anchor(x+w/2)+"% "+anchor(y+h/2)+"%" };
 }
+
+export function displayName(labels: Label[]) {
+  return labels.map(({species, count}) => {
+    if (species === "pending") return "Identifying…";
+    const name = species === "unknown" ? "unidentified animal" : species;
+    if (count === 1) return name.charAt(0).toUpperCase()+name.slice(1);
+    if (/fox$/i.test(name)) return count+" "+name+"es";
+    if (/deer$|moose$/i.test(name)) return count+" "+name;
+    if (name === "unidentified animal") return count+" unidentified animals";
+    return count+" × "+name;
+  }).join(" · ") || "Animal";
+}
+
+type Source = Pick<import("./api").MediaDetail, "kind"|"has_person"|"id"|"detections"> &
+  {frames:{id:number;time_offset_s:number}[]};
+export function visitMedia(media: Source[], best: number|null) {
+  const visible = media.filter(m => !m.has_person);
+  const clips = visible.filter(m=>m.kind==="video").sort((a,b)=>
+    Number(b.frames.some(f=>f.id===best))-Number(a.frames.some(f=>f.id===best))).map(m=>m.id);
+  const shots = visible.flatMap(m=>m.frames.map(f=>{
+    const box=m.detections.filter(d=>d.category==="animal" && d.frame_id===f.id && d.correction?.action!=="reject")
+      .sort((a,b)=>b.confidence-a.confidence)[0]?.bbox;
+    return {id:f.id,media:m.id,seconds:f.time_offset_s,box};
+  })).sort((a,b)=>Number(b.id===best)-Number(a.id===best));
+  return {shots,clips};
+}

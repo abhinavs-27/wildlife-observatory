@@ -1,8 +1,8 @@
-import CloseUp from "@/components/CloseUp";
-import { reviewSummary, visitName } from "@/lib/review";
+import VisitViewer from "@/components/VisitViewer";
+import { reviewSummary, visitName, visitMedia } from "@/lib/review";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import CorrectionForm from "@/components/CorrectionForm";
+
 import Offline from "@/components/Offline";
 import Photo from "@/components/Photo";
 import Replay from "@/components/Replay";
@@ -33,41 +33,18 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
   const review = reviewSummary(animalDets.filter(d => d.classification), enc.tracks);
   const estimate = enc.species.some(s => s.corrected && s.uncertain);
   const best = visible.find(m => m.frames.some(f => f.id === enc.best_frame_id));
-  const targets = animalDets.slice().sort((a,b) =>
-    Number(b.id === enc.best_detection_id) - Number(a.id === enc.best_detection_id) || b.confidence-a.confidence
-  ).map(d => {
-    const frame = visible.flatMap(m => m.frames).find(f => f.id === d.frame_id);
-    return { id:d.id, frame:d.frame_id, box:d.bbox, time:frame?.time_offset_s ? frame.time_offset_s.toFixed(1)+" s" : "Frame #"+d.frame_id };
-  });
   const labelOptions = Array.from(
     new Set(animalDets.flatMap((d) => d.classification?.raw_topk.map((t) => t.label.split(";").pop() || "") ?? [])),
   ).filter(Boolean);
 
   return (
     <>
-      <p>
-        <Link href="/">← Journal</Link> · <a href="#review">Review sighting</a>
-      </p>
-      <h1 className="title-cap" style={{ marginBottom: 6 }}>{visitName(enc.species)}</h1>
-      <p className="muted" style={{ marginTop: 0 }}>
-        {localTime(enc.start_at, { weekday: "long", year: "numeric" })}
-        {enc.end_at !== enc.start_at ? ` to ${localTime(enc.end_at, { month: undefined, day: undefined })}` : ""} ·{" "}
-        {enc.device} · {enc.media.length} capture{enc.media.length === 1 ? "" : "s"} · {enc.tracks.length} track
-        {enc.tracks.length === 1 ? "" : "s"}{" "}
-        {enc.status === "pending" ? <span className="badge warn">Identifying</span> : null}
-        {enc.status === "rejected" ? <span className="badge bad">Marked not an animal</span> : null}
-      </p>
-
-      <div className="detail">
-        <div className="frames">
-          <CloseUp key={enc.id} targets={targets} />
-          {enc.media.filter((m) => m.kind === "video" && !m.has_person).map((m) => (
-            <figure key={m.id} style={{ margin: "0 0 1rem" }}>
-              <video controls playsInline preload="none" poster={m.frames.length ? `/frames/${m.frames.find(f=>f.id===enc.best_frame_id)?.id ?? m.frames[0].id}/file` : undefined} style={{ width: "100%" }}
-                src={`/media/${m.id}/original`} aria-label="Original camera video" />
-              <figcaption className="muted"><a href={`/media/${m.id}/original`} download>Download original video</a></figcaption>
-            </figure>
-          ))}
+      <p><Link href={`/?visit=${enc.id}`}>← Sightings</Link> · {enc.device}</p>
+      <div className="visit-detail"><VisitViewer key={enc.id} encounter={{id:enc.id,species:enc.species,status:enc.status,start_at:enc.start_at}} detail media={visitMedia(enc.media,enc.best_frame_id)} suggestions={labelOptions}/></div>
+      <details className="more-info" id="evidence">
+        <summary>Photos, model results and review history</summary>
+        <div className="detail">
+          <div className="frames">
           {frames.length > 1 ? (
             <figure style={{ margin: 0 }}>
               <Replay frames={frames} alt={visitName(enc.species)} controls className="player" />
@@ -187,11 +164,11 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
           </div>
 
           <div className="panel">
-            <h3 id="review">Correct this sighting</h3>
+            <h3>Review history</h3>
             <p className="muted" style={{ fontSize: "0.9rem" }}>
               Your review is saved alongside the original model prediction.
             </p>
-            <CorrectionForm encounterId={enc.id} suggestions={labelOptions} />
+
             {enc.corrections.length ? (
               <ul className="topk">
                 {enc.corrections.map((c) => (
@@ -224,6 +201,7 @@ export default async function EncounterPage({ params }: { params: Promise<{ id: 
           </div>
         </aside>
       </div>
+      </details>
     </>
   );
 }

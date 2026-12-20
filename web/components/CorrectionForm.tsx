@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export default function CorrectionForm({ encounterId, suggestions }: { encounterId: number; suggestions: string[] }) {
+export default function CorrectionForm({ encounterId, suggestions, initial }: { initial?: {species:string;count:number;corrected?:boolean;uncertain:boolean}; encounterId: number; suggestions: string[] }) {
   const router = useRouter();
-  const [label, setLabel] = useState("");
-  const [count, setCount] = useState("");
-  const [estimated, setEstimated] = useState(true);
+  const [label, setLabel] = useState(initial && !["unknown","pending"].includes(initial.species) ? initial.species : "");
+  const [count, setCount] = useState(initial ? String(initial.count) : "");
+  const [estimated, setEstimated] = useState(initial?.uncertain ?? true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -16,6 +16,7 @@ export default function CorrectionForm({ encounterId, suggestions }: { encounter
       setMessage("Type the species name first.");
       return;
     }
+    if (action==="reject" && !window.confirm("Remove this visit from wildlife sightings?")) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -35,9 +36,7 @@ export default function CorrectionForm({ encounterId, suggestions }: { encounter
       }
       setMessage(action === "relabel" ? (estimated ? "Estimate saved for review." : "Correction saved.")
         : action === "confirm" ? "Prediction confirmed." : "Marked as not an animal.");
-      setLabel("");
-      setCount("");
-      setEstimated(true);
+
       router.refresh();
     } catch {
       setMessage("Could not reach Wildwood. Refresh before trying again.");
@@ -48,12 +47,13 @@ export default function CorrectionForm({ encounterId, suggestions }: { encounter
 
   return (
     <form
-      className="correct"
+      className="correct" onChange={()=>setMessage(null)}
       onSubmit={(e) => {
         e.preventDefault();
         void send("relabel");
       }}
     >
+      {message ? <p role="status">{message}</p> : null}
       <label htmlFor="species-input">Species</label>
       <div className="row">
         <input
@@ -70,16 +70,14 @@ export default function CorrectionForm({ encounterId, suggestions }: { encounter
           ))}
         </datalist>
       </div>
-      <button type="button" className="secondary" disabled={busy} onClick={() => {
-        setLabel("unconfirmed canid");
-        setEstimated(true);
-        setCount("");
-        setMessage("Fox or coyote unclear. Save the estimate to record an unconfirmed canid.");
-      }}>Unsure between fox and coyote?</button>
       <label htmlFor="animal-count">Animal count</label>
+      <div className="counter">
+      <button type="button" aria-label="One fewer" className="secondary" disabled={Number(count)<=1} onClick={()=>{setCount(String(Number(count)-1));setMessage(null)}}>−</button>
       <input id="animal-count" type="number" inputMode="numeric" min={1} max={999} step={1}
         placeholder="Optional" value={count} onChange={(e) => setCount(e.target.value)} />
-      <p className="muted">This replaces the species list for the whole visit. For mixed species, review the clips first.</p>
+      <button type="button" aria-label="One more" className="secondary" disabled={Number(count)>=999} onClick={()=>{setCount(String(Number(count)+1));setMessage(null)}}>+</button>
+      </div>
+      <small>This updates the species and count for the entire visit.</small>
       <label>
         <input type="checkbox" style={{ width: "auto" }} checked={estimated}
           onChange={(e) => setEstimated(e.target.checked)} /> Estimate only · needs review
@@ -90,14 +88,15 @@ export default function CorrectionForm({ encounterId, suggestions }: { encounter
         </button>
       </div>
       <div className="row">
-        <button type="button" className="secondary" disabled={busy} onClick={() => void send("confirm")}>
+        {initial && !initial.corrected && initial.species!=="unknown" && initial.species!=="pending" &&
+          label===initial.species && count===String(initial.count) &&
+          <button type="button" className="secondary" disabled={busy} onClick={() => void send("confirm")}>
           Confirm prediction
-        </button>
+        </button>}
         <button type="button" className="danger" disabled={busy} onClick={() => void send("reject")}>
           Not an animal
         </button>
       </div>
-      {message ? <p role="status">{message}</p> : null}
     </form>
   );
 }

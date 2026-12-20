@@ -40,7 +40,7 @@ docker tag "$image:$tag" "$image:latest"
 restart_web
 test "$(docker inspect -f '{{.Image}}' "$svc")" = "$next"
 page=$(curl -fsS --max-time 20 http://100.96.126.126:3000/)
-grep -F 'Field journal' <<<"$page" >/dev/null
+grep -F 'Filter sightings' <<<"$page" >/dev/null
 trap - ERR
-echo "Field journal online. Previous image retained as $image:before-$tag"
+echo "Sightings online. Previous image retained as $image:before-$tag"
 REMOTE

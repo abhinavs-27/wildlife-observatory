@@ -1,3 +1,5 @@
+import Highlights from "@/components/Highlights";
+import type { Insight, Milestone } from "@/lib/api";
 import Link from "next/link";
 import ActivityClock from "@/components/ActivityClock";
 import BarChart from "@/components/BarChart";
@@ -22,11 +24,15 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   } catch (e) {
     return <Offline message={e instanceof EdgeUnavailable ? e.message : undefined} />;
   }
+  const [notes,milestones]=species ? [[],[]] : await Promise.all([
+    edge<Insight[]>("/api/insights").catch(()=>[]),
+    edge<Milestone[]>("/api/milestones?limit=3").catch(()=>[])
+  ]);
   const peak = [...act.by_hour].sort((a, b) => b.count - a.count)[0];
 
   return (
     <>
-      <h1 style={{ marginBottom: 6 }}>{species ? `When ${species} visit` : "When animals visit"}</h1>
+      <div className="inbox-head"><h1>{species ? `When ${species} visit` : "Activity"}</h1><Link href="/digest">This week →</Link></div>
       <p className="muted" style={{ marginTop: 0 }}>
         {act.total} sightings, counted once per visit (not per photo). Times are {act.timezone}.
         {peak && peak.count > 0 ? ` Busiest hour: ${hourLabel(peak.hour)}m.` : ""}
@@ -60,6 +66,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           />
         </div>
       )}
+      {(notes.length>0 || milestones.length>0) && <section className="section"><h2>Field notes</h2><Highlights insights={notes} milestones={milestones}/></section>}
     </>
   );
 }

@@ -49,19 +49,25 @@ export default async function Gallery({ searchParams }: { searchParams: Search }
     `/gallery${qs({ view: v.toLowerCase(), species: sp, page: n > 1 ? String(n) : undefined })}`;
   return (
     <>
-      <h1>Photos and clips</h1>
+      <h1>Gallery</h1>
       <p className="muted">
         {privateView ? <>This view includes people. <Link href="/gallery">Hide people</Link></> :
-          "People are hidden unless you choose People or All captures."}
+          "Photos and videos · People hidden"}
       </p>
       <div className="filters" role="group" aria-label="Capture filters">
-        {views.map(v => <Link key={v} className="chip" href={link(v)} prefetch={false}
+        {views.slice(0,4).map(v => <Link key={v} className="chip" href={link(v)} prefetch={false}
           aria-current={view === v}>{v}</Link>)}
       </div>
+      <details className="gallery-more" open={privateView || view==="Failed" || !!species}>
+        <summary>More filters{species ? " · "+species : ""}</summary>
+        <div className="filters">
+          {views.slice(4).map(v=><Link key={v} className="chip" prefetch={false} href={link(v)} aria-current={view===v}>{v}</Link>)}
+        </div>
       {summary.length > 0 && <div className="filters" role="group" aria-label="Species">
         {summary.map(s => <Link key={s.species} className="chip" aria-current={species === s.species}
           href={link(view, species === s.species ? undefined : s.species)}>{s.species}</Link>)}
       </div>}
+      </details>
       {view === "Uncertain" && <p className="muted">These captures have an animal score below the detection threshold. They do not count as sightings.</p>}
       {view === "Empty" && <p className="muted">No animal reached the threshold. This includes uncertain captures.</p>}
       {!media.length && <div className="notice">{view === "Wildlife" && !species && page === 1 ?
@@ -80,7 +86,7 @@ export default async function Gallery({ searchParams }: { searchParams: Search }
               <span>{localTime(m.captured_at)} · #{m.id}</span>
               <span>
                 {m.purged_at ? "Original removed" : <a href={original}>{m.kind === "video" ? "Open video" : "Full photo"}</a>}
-                {m.encounter_id && <> · <Link href={`/encounters/${m.encounter_id}`}>View encounter</Link></>}
+                {m.encounter_id && <> · <Link href={`/encounters/${m.encounter_id}`}>View sighting</Link></>}
               </span>
             </figcaption>
           </figure>;
