@@ -9,9 +9,18 @@ url=http://100.96.126.126:3000
 base=$PWD/docker-compose.yml
 [[ $(hostname -s) == wildwood && -f $base ]]
 [[ $(docker inspect -f '{{.Config.Image}}' "$svc") == observatory-web:latest ]]
+restore=()
 if [[ $(docker inspect -f '{{len .Mounts}}' "$svc") != 0 ]]; then
-  echo 'Web already has mounts. No changes made.'
-  exit 1
+  files=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$svc")
+  previous=${files#*,}
+  prior=${previous%/*}
+  mounts=$(docker inspect -f '{{range .Mounts}}{{println .Source .Destination .RW}}{{end}}' "$svc" | sort)
+  expected=$(printf '%s\n' "$prior/.next /app/.next false" "$prior/server.js /app/server.js false" | sort)
+  if [[ $files != "$base,$previous" || $previous != "$PWD"/.web-????????/patch.yml || ! -f $previous || $mounts != "$expected" ]]; then
+    echo 'Unrecognized web mounts. No changes made.'
+    exit 1
+  fi
+  restore=(-f "$previous")
 fi
 old=$(docker inspect -f '{{.Image}}' "$svc")
 [[ $old == "$(docker image inspect -f '{{.Id}}' observatory-web:latest)" ]]
@@ -20,8 +29,8 @@ net=$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$svc")
 curl -fsS --max-time 20 "$url/" >/dev/null
 dir=$(mktemp -d "$PWD/.web-XXXXXXXX")
 echo "Preparing dashboard in $dir"
-curl -fsSL --retry 3 --max-time 90 https://raw.githubusercontent.com/abhinavs-27/wildlife-observatory/5ba0804db061ff2911660e09baf47341accca15a/dist/journal.tar.gz -o "$dir/site.tgz"
-echo "258e43edd01284b5e0e836749e90fb5c422fbcfe124da66e01feaed3cba2b41d  $dir/site.tgz" | sha256sum -c -
+curl -fsSL --retry 3 --max-time 90 https://raw.githubusercontent.com/abhinavs-27/wildlife-observatory/a986c53b6efc33243a47b521db6fe619425d95a1/dist/journal.tar.gz -o "$dir/site.tgz"
+echo "68609a8367b39de1e02f5366815d995c42b3f86be5b04805be20c4368b9b3ba0  $dir/site.tgz" | sha256sum -c -
 tar -xzf "$dir/site.tgz" -C "$dir"
 chmod -R a+rX "$dir/.next" "$dir/server.js"
 cat >"$dir/patch.yml" <<YAML
@@ -40,7 +49,7 @@ docker run --rm --network "$net" --memory 384m --cpus 1 \
     pid=$!
     for i in $(seq 1 30); do
       kill -0 "$pid" || exit 1
-      if wget -T 10 -qO- http://127.0.0.1:3000/ | grep -F "Filter sightings" >/dev/null; then
+      if wget -T 10 -qO- http://127.0.0.1:3000/ | grep -F "Weekly report" >/dev/null; then
         wget -T 10 -qO- http://127.0.0.1:3000/api/health/details >/dev/null
         exit 0
       fi
@@ -54,13 +63,13 @@ up=(up --no-deps --no-build --wait --wait-timeout 120 -d web)
 rollback() {
   trap - ERR INT TERM HUP
   echo "Check failed. Restoring previous web service."
-  "${compose[@]}" "${up[@]}" </dev/null
+  "${compose[@]}" "${restore[@]}" "${up[@]}" </dev/null
   echo "Previous web service restored."
   exit 1
 }
 trap rollback ERR INT TERM HUP
 "${compose[@]}" -f "$dir/patch.yml" "${up[@]}" </dev/null
-curl -fsS --max-time 20 "$url/" | grep -F 'Filter sightings' >/dev/null
+curl -fsS --max-time 20 "$url/" | grep -F 'Weekly report' >/dev/null
 curl -fsS --max-time 20 "$url/api/health/details" >/dev/null
 trap - ERR INT TERM HUP
-echo "Sightings online. Keep $dir in place. Previous image: $backup"
+echo "Wildwood online. Keep $dir in place. Previous image: $backup"

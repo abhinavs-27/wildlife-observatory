@@ -23,3 +23,8 @@ test("edge crops stay on screen and multiple animals remain in view",()=>{
   assert.equal(followAt([{seconds:0,box:right}],0).x,-4);
   assert.equal(groupBox([[0,0,0,0]]),undefined);
 });
+import { coverBox } from "./follow.ts";
+test("a cover fits every supported animal without enlarging weak guesses",()=>{
+  assert.deepEqual(coverBox({box:[.1,.2,.1,.2], boxes:[[.1,.2,.1,.2],[.7,.4,.2,.2]]})?.map(v=>+v.toFixed(2)),[.1,.2,.8,.4]);
+  assert.equal(coverBox({box:[.1,.2,.1,.2]}),undefined);
+});

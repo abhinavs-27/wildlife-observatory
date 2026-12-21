@@ -42,3 +42,8 @@ export function followAt(path:Moment[],time:number) {
   const distance=Math.abs(time-nearest.seconds);
   return blend(crop(nearest.box),full,Math.min(1,Math.max(0,(distance-.55)/.7)));
 }
+
+// Context for the cover comes only from supported detections.
+export function coverBox(shot?: Pick<Shot,"boxes"|"box">) {
+  return groupBox(shot?.boxes ?? []);
+}
